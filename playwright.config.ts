@@ -9,11 +9,12 @@ dotenv.config({ path: path.resolve(__dirname, '.env'), quiet: true });
 
 const env = getEnvironment();
 
-// Scenarios tagged @manual are documented in the .feature files but never generated.
+// @manual scenarios are run by hand; @blocked ones need a feature missing from the test
+// environment. Both are documented in the .feature files but never generated.
 const bddTestDir = defineBddConfig({
   features: 'features/**/*.feature',
   steps: ['src/steps/**/*.ts', 'src/support/fixtures.ts'],
-  tags: 'not @manual',
+  tags: 'not @manual and not @blocked',
 });
 
 export default defineConfig({
