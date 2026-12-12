@@ -1,18 +1,25 @@
-
-# Playwright
+# Dependencies
 node_modules/
+
+# Playwright output
 /test-results/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+# Saved login session: contains auth cookies, never commit
 /playwright/.auth/
 
-# VSCode
+# playwright-bdd generated specs (rebuilt by `bddgen`)
+/.features-gen/
+
+# Local secrets: only .env.example is versioned
+.env
+.env.*
+!.env.example
+
+# Editors / OS
 .vscode/
-.ds
+.DS_Store
 
-# Claude
-.claude/
-
-# Misc
-.DS_store
+# Claude: keep shared skills/rules, ignore personal local settings
+.claude/settings.local.json

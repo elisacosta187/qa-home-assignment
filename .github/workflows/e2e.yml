@@ -1,0 +1,67 @@
+name: E2E tests
+
+on:
+  # Every push, on every branch (as required by the assignment).
+  push:
+  pull_request:
+  # Manual run: choose environment and tag expression.
+  workflow_dispatch:
+    inputs:
+      env:
+        description: Target environment
+        type: choice
+        options: [test, staging]
+        default: test
+      grep:
+        description: Tag filter, e.g. @smoke (empty = all automated scenarios)
+        required: false
+        default: ''
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    env:
+      ENV: ${{ inputs.env || 'test' }}
+      TW_USERNAME: ${{ secrets.TW_USERNAME }}
+      TW_PASSWORD: ${{ secrets.TW_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate specs from .feature files
+        run: npx bddgen
+
+      - name: Type check and lint
+        run: |
+          npm run typecheck
+          npm run lint
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run tests
+        env:
+          GREP: ${{ inputs.grep }}
+        run: npx playwright test ${GREP:+--grep "$GREP"}
+
+      - name: Upload HTML report and traces
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report-${{ github.run_attempt }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

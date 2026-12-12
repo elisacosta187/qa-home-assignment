@@ -1,0 +1,60 @@
+@profile
+Feature: Recognise a colleague and open their public profile
+  As an employee
+  I want to recognise colleagues in the list and open their public profile
+  So that I can check I found the right person
+
+  # Out of scope (as agreed in the assignment): "Send message", editing a profile.
+
+  Background:
+    Given I am logged in as an employee
+    And I open the colleagues search from the sidebar
+
+  @smoke
+  Scenario: Open a colleague's public profile from the results
+    Given a colleague is listed
+    When I open their card
+    Then I see their public profile with their name and job title
+    And the profile shows the shared information:
+      | Organizational unit |
+      | Role                |
+      | Manager             |
+      | Seniority           |
+      | Location            |
+
+  @manual @regression
+  Scenario: I recognise myself in the results
+    # Not automated yet: it needs the test user's display name from the app,
+    # not from the repository. It is the next candidate for automation.
+    When I search for my own name
+    Then my card is labelled "You"
+    And no other colleague is labelled "You"
+
+  @manual @regression
+  Scenario: A card shows the colleague's initials, name and job title
+    Given a colleague named "Maria Rossi" with job title "HR Specialist" is in the company
+    When I search for "Maria Rossi"
+    Then her card shows the initials "MR", the name "Maria Rossi" and the job title "HR Specialist"
+
+  @manual @regression
+  Scenario: A profile with missing information is still readable
+    # e.g. the CEO has no manager
+    Given a colleague without a manager is in the company
+    When I open their public profile
+    Then the profile shows that the manager is not available
+    And the rest of the shared information is shown
+
+  @manual @regression
+  Scenario: A public profile shows only shared information
+    # Needs the list of private fields from the PO / HR (e.g. salary, personal contacts).
+    When I open a colleague's public profile
+    Then I see only the shared information
+    And no private information is shown
+    And I cannot edit the profile
+
+  @manual
+  Scenario: Going back from a profile keeps my search
+    # Open question for the PO: expected but not stated in the story.
+    Given I have searched for "an" and moved to the second page
+    When I open a colleague's profile and go back
+    Then I see the same search results on the same page
