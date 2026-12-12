@@ -1,0 +1,23 @@
+{
+  "name": "qa-home-assignment",
+  "version": "1.0.0",
+  "description": "This is a take home assignment for Talentware.",
+  "main": "index.js",
+  "scripts": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/elisacosta187/qa-home-assignment.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/elisacosta187/qa-home-assignment/issues"
+  },
+  "homepage": "https://github.com/elisacosta187/qa-home-assignment#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12"
+  }
+}
