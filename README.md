@@ -172,12 +172,16 @@ e aggiungere un `data-testid` al contatore.
 
 ## Uso dell'AI
 
-<!-- TODO: da completare a mano a fine progetto: deve raccontare la tua esperienza. -->
-
-- **Strumento**: Claude Code.
-- **Come l'ho guidato**: …
-- **Cosa ho cambiato a mano**: …
-- **Cosa ho scartato**: …
+- **Strumento**: Claude Code, con Claude in Chrome per leggere il DOM reale dell'app.
+- **Come l'ho guidato**: prima un piano a fasi con i passi miei e quelli di Claude, poi una richiesta
+  per volta: verificare i selettori sull'app dal mio account, correggere i page object, portare la CI
+  a verde. Quando è emerso che il campo di ricerca non c'è, ho deciso io di tenere quegli scenari come
+  `@blocked` e di automatizzare ciò che esiste, invece di lasciare la CI rossa.
+- **Cosa ho cambiato a mano**: scaffolding iniziale di Playwright, credenziali in `.env` e nei secret
+  GitHub, script `test:debug`.
+- **Cosa ho scartato**: `playwright-bdd`, proposto da Claude. Lo step `bddgen` e le step definitions
+  erano troppa struttura per quattro scenari: ho chiesto test Playwright semplici, page object e
+  `test.step` parlanti. Scartati anche i primi selettori, scritti senza vedere l'app.
 
 ## Limiti del progetto
 
