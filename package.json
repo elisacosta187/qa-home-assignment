@@ -3,11 +3,11 @@
   "version": "1.0.0",
   "description": "This is a take home assignment for Talentware.",
   "scripts": {
-    "bddgen": "bddgen",
-    "test": "bddgen && playwright test",
-    "test:smoke": "bddgen && playwright test --grep @smoke",
-    "test:regression": "bddgen && playwright test --grep @regression",
-    "test:headed": "bddgen && playwright test --headed",
+    "test": "playwright test",
+    "test:debug": "playwright test --debug",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:regression": "playwright test --grep @regression",
+    "test:headed": "playwright test --headed",
     "report": "playwright show-report",
     "typecheck": "tsc --noEmit",
     "lint": "eslint ."
@@ -31,7 +31,6 @@
     "dotenv": "^18.0.10",
     "eslint": "^10.17.0",
     "eslint-plugin-playwright": "^2.12.2",
-    "playwright-bdd": "^9.2.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0"
   }

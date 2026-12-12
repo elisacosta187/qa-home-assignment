@@ -1,18 +1,16 @@
-import { test as base, createBdd } from 'playwright-bdd';
+import { test as base } from '@playwright/test';
 import { SearchColleaguesPage } from '../pages/SearchColleaguesPage';
 import { ColleagueProfilePage } from '../pages/ColleagueProfilePage';
-import { ScenarioContext } from './ScenarioContext';
 
 type Fixtures = {
   searchPage: SearchColleaguesPage;
   profilePage: ColleagueProfilePage;
-  ctx: ScenarioContext;
 };
 
+/** Playwright test with the page objects ready to use. */
 export const test = base.extend<Fixtures>({
   searchPage: async ({ page }, use) => use(new SearchColleaguesPage(page)),
   profilePage: async ({ page }, use) => use(new ColleagueProfilePage(page)),
-  ctx: async ({}, use) => use(new ScenarioContext()),
 });
 
-export const { Given, When, Then } = createBdd(test);
+export { expect } from '@playwright/test';

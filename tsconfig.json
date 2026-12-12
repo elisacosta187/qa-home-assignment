@@ -14,5 +14,5 @@
     "noEmit": true
   },
   "include": ["config", "src", "tests", "playwright.config.ts"],
-  "exclude": ["node_modules", ".features-gen", "playwright-report", "test-results"]
+  "exclude": ["node_modules", "playwright-report", "test-results"]
 }
