@@ -7,7 +7,6 @@ export class LoginPage {
   readonly submit: Locator;
 
   constructor(private readonly page: Page) {
-    // TO VERIFY on the real login form (labels and button text).
     this.username = page.getByLabel(/email|username/i);
     this.password = page.getByLabel(/password/i);
     this.submit = page.getByRole('button', { name: /log in|login|sign in/i });

@@ -68,46 +68,69 @@ tests/             setup del login
 **Page Object.** Gli elementi che compaiono in più pagine sono **componenti** e non pagine:
 `Sidebar` viene composta in `BasePage`, da cui ereditano tutte le pagine autenticate. In questo modo
 la navigazione si definisce una volta sola. `ColleagueCard` incapsula una card dei risultati
-(nome, ruolo, etichetta "You", apertura del profilo). I page object espongono azioni e letture di
-dominio (`search`, `filterByJobTitle`, `resultsCount`, `listedColleagues`). Le asserzioni stanno
+(nome, etichetta "You", apertura del profilo). I page object espongono azioni e letture di
+dominio (`filterBy`, `resetFilters`, `resultsCount`, `pickColleague`). Le asserzioni stanno
 negli step, così i page object restano riusabili per scenari diversi.
+
+## Stato dell'applicazione
+
+Verifica sul DOM reale di `app.test.talentware.ai`, 12 dicembre 2026, utente Employee di test. La
+pagina **non corrisponde alla story** in alcuni punti centrali:
+
+| Atteso dalla story | Trovato nell'app |
+|---|---|
+| Campo di testo "Name or role" | **Assente**: la pagina offre solo filtri a tendina |
+| Filtro "Job title" | **Assente** tra gli 11 filtri presenti |
+| Ruolo mostrato sulle card | Assente nelle card controllate: solo iniziali e nome (più "You" sulla propria) |
+| Ruolo e manager nel profilo pubblico | Assenti nel profilo controllato. Ci sono Organizational unit, Seniority level, Geography, Company tenure, Role tenure |
+
+Nessun errore in console o nelle chiamate di rete. Può essere un difetto, una configurazione del
+tenant o una modifica non ancora allineata alla story: **va chiarito con il PO**. Poiché la ricerca
+per nome o ruolo è il cuore della story, la considero una segnalazione bloccante.
+
+Problemi di accessibilità trovati verificando i selettori:
+
+- le etichette di Seniority, Geography, Manager e Functional manager puntano a un `id` inesistente:
+  quei filtri non hanno un nome accessibile;
+- il link che apre il profilo da una card non ha testo né `aria-label`.
 
 ## Scenari
 
-Tutti gli scenari sono nei file `.feature`. Quelli con tag `@manual` sono documentati ma non
-generati come test (filtro `not @manual` in `playwright.config.ts`).
+Tutti gli scenari sono nei file `.feature`. Quelli con tag `@manual` o `@blocked` sono documentati ma
+non generati come test (filtro `not @manual and not @blocked` in `playwright.config.ts`).
 
 | Tag | Significato |
 |---|---|
-| `@smoke` | Percorso principale della story, da far girare sempre e per primo |
+| `@smoke` | Percorso principale, da far girare sempre e per primo |
 | `@regression` | Comportamenti da verificare a ogni rilascio |
 | `@manual` | Verifica manuale (motivo indicato nello scenario o qui sotto) |
+| `@blocked` | Non eseguibile: richiede una funzione assente nell'ambiente di test |
 | `@search`, `@filters`, `@profile` | Area funzionale (a livello di feature) |
+
+**La CI verde non copre la ricerca testuale.** Tutta la feature `search-colleagues.feature` è
+`@blocked`: gli scenari descrivono la story com'è scritta e torneranno attivi quando il campo sarà
+disponibile.
 
 ### Cosa è automatizzato e perché
 
 | Scenario | Tag | Perché |
 |---|---|---|
-| Ricerca per parte del nome o del ruolo, ignorando maiuscole e minuscole, con il pulsante "Search" o con Invio (Outline, 2 esempi) | `@smoke` | È il cuore della story. Le asserzioni non dipendono dai dati: ogni card deve contenere il testo cercato e il contatore deve essere coerente con le card |
-| Ricerca senza corrispondenze: "No results" | `@regression` | Caso negativo, deterministico grazie a una stringa casuale |
-| Filtro "Job title" combinato con la ricerca testuale | `@regression` | Verifica che filtri e testo si combinino. Le asserzioni sono relative al conteggio prima del filtro |
+| Il filtro Seniority elenca solo i colleghi con quella seniority | `@smoke` | È il modo in cui oggi si restringe la lista. Il valore si legge a runtime da un profilo. Le card non lo mostrano, quindi il test riapre i primi 3 profili trovati |
+| Un filtro che non trova nessuno mostra "No results" | `@regression` | Caso negativo, deterministico: un valore casuale applicato tramite l'URL della ricerca |
+| "Reset filters" riporta tutti i colleghi | `@regression` | Confronta il contatore prima del filtro e dopo il reset |
 | Apertura del profilo pubblico da una card | `@smoke` | È il valore finale della story ("open their public profile") |
 
 **Dati.** L'ambiente è condiviso e cambia nel tempo, quindi nessun test usa nomi o totali fissi.
-Gli scenari scelgono a runtime un collega tra quelli elencati (escluso l'utente corrente) e ne
-ricavano il testo da cercare e il ruolo da filtrare.
+Gli scenari scelgono a runtime un collega tra quelli elencati e ne ricavano i dati da verificare.
 
 ### Cosa resta manuale e perché
 
-- **Reset filters** e **etichetta "You"**: sono i prossimi candidati all'automazione. Li ho lasciati
-  fuori per stare nei 3-4 scenari richiesti. Per "You" serve inoltre ricavare il nome visualizzato
-  dell'utente di test dall'app.
+- **Etichetta "You"**: prossimo candidato all'automazione. Senza ricerca testuale la propria card va
+  cercata pagina per pagina.
 - **Ordinamento A-Z / Z-A**: la regola non è specificata (nome o cognome? accenti? maiuscole?).
   Automatizzarlo su una regola indovinata produrrebbe falsi allarmi. Va prima chiarito con il PO.
 - **Paginazione (12 per pagina, mantenimento dei filtri tra le pagine)**: dipende dal volume di dati
   presenti, che in un ambiente condiviso non controllo.
-- **Casi limite di input** (spazi, ricerca vuota, accenti, caratteri speciali): valore basso rispetto
-  al costo di mantenerli. Alcuni contengono domande aperte per il PO.
 - **Contenuto del profilo** (campi mancanti, assenza di dati privati): richiede dati specifici e la
   definizione di cosa è "privato".
 
@@ -116,26 +139,32 @@ grandi volumi.
 
 ## Assunzioni
 
+Le prime tre righe riguardano la ricerca testuale, oggi non verificabile (vedi *Stato dell'applicazione*).
+
 - La ricerca è "contiene" (non solo "inizia con") ed è applicata a nome e ruolo.
 - Una ricerca vuota mostra tutti i colleghi; spazi iniziali e finali vengono ignorati.
-- Il contatore mostra il totale dei risultati, non solo quelli della pagina corrente.
 - "Reset filters" azzera i filtri ma non il testo di ricerca.
-- Il filtro "Job title" propone i ruoli esistenti, con lo stesso testo mostrato sulle card.
+- Il contatore mostra il totale dei risultati, non solo quelli della pagina corrente (verificato).
+- I filtri si applicano solo premendo "Search"; "Reset filters" ha effetto immediato (verificato).
 - Il profilo pubblico è in sola lettura per un Employee.
 
 ## Selettori
 
-Ordine di preferenza: **ruolo e nome accessibile** (`getByRole`, `getByLabel`), poi **testo di
-dominio stabile** ("No results", "You"), poi **`data-testid`**. Il CSS è l'ultima risorsa e resta
-incapsulato nei page object. Dove l'interfaccia potrebbe cambiare forma, il locator combina più
-strategie con `.or()`: per esempio il filtro funziona sia con una `<select>` nativa sia con una
-combobox custom.
+Verificati sul DOM reale. Ordine di preferenza: **ruolo e nome accessibile** (`getByRole`), poi
+**testo di dominio stabile** ("No results", "You"). L'app non espone nessun `data-testid` nella
+pagina. CSS e XPath sono l'ultima risorsa e restano incapsulati nei page object.
 
-- **Facile**: campo "Name or role", pulsanti "Search" e "Reset filters", voce della sidebar, testo
-  "No results". Hanno etichette visibili e stabili.
-- **Difficile**: il **contatore** (è un numero accanto al titolo, senza etichetta propria) e la
-  **struttura interna della card** (nome e ruolo). Sono i punti più fragili. La proposta al team
-  frontend è aggiungere `data-testid` su contatore, card, nome e ruolo.
+- **Facile**: voce della sidebar, pulsanti "Search" e "Reset filters", titolo del profilo, campi del
+  profilo (sono `dt`/`dd`, quindi ruolo `term`), testo "No results".
+- **Difficile**:
+  - il **contatore**, un badge senza etichetta: si legge come elemento successivo al titolo
+    "Colleagues";
+  - le **card**: anche alcuni filtri sono `listitem`, quindi si tengono solo quelli con un titolo;
+  - i **filtri** Seniority, Geography e Manager: l'etichetta non è collegata al campo, quindi si
+    parte dal testo dell'etichetta e si risale al contenitore.
+
+La proposta al team frontend è correggere `for`/`id` delle etichette, dare un nome al link della card
+e aggiungere un `data-testid` al contatore.
 
 ## Uso dell'AI
 

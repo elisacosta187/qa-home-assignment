@@ -1,5 +1,6 @@
 import { Locator, Page } from '@playwright/test';
 import { BasePage } from './BasePage';
+import { exactIgnoringCase } from '../support/text';
 
 /** Public profile of a colleague (read-only for an Employee). */
 export class ColleagueProfilePage extends BasePage {
@@ -10,12 +11,13 @@ export class ColleagueProfilePage extends BasePage {
     this.name = page.getByRole('heading', { level: 1 });
   }
 
-  /** A shared-information field, found by its visible label (e.g. "Manager"). */
+  /** Label of a shared-information field in the "Info" box, e.g. "Geography". */
   field(label: string): Locator {
-    return this.page.getByText(label, { exact: true });
+    return this.page.getByRole('main').getByRole('term').filter({ hasText: exactIgnoringCase(label) });
   }
 
-  text(value: string): Locator {
-    return this.page.getByText(value, { exact: true }).first();
+  /** Value shown under a field label ("Not set" when the information is missing). */
+  fieldValue(label: string): Locator {
+    return this.field(label).locator('xpath=following-sibling::dd[1]');
   }
 }

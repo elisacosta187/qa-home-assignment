@@ -8,7 +8,33 @@ Feature: Narrow and organise the colleagues list
     Given I am logged in as an employee
     And I open the colleagues search from the sidebar
 
+  # The seniority is taken at runtime from a listed colleague, never hard-coded.
+  @smoke
+  Scenario: Filtering by seniority lists only the colleagues with that seniority
+    Given I know the seniority of a listed colleague
+    When I filter by that seniority
+    Then the counter shows fewer colleagues than before filtering
+    And the number of cards matches the counter
+    And the listed colleagues have that seniority in their profile
+
   @regression
+  Scenario: A filter that matches nobody tells me there are no results
+    When I filter by a seniority that no colleague has
+    Then I am told that there are no results
+    And the counter shows 0 colleagues
+    And no colleague is listed
+
+  @regression
+  Scenario: Resetting the filters brings back all the colleagues
+    Given I know the seniority of a listed colleague
+    And I filter by that seniority
+    And the counter shows fewer colleagues than before filtering
+    When I reset the filters
+    Then no seniority filter is applied
+    And the counter shows the same number of colleagues as before filtering
+
+  # BLOCKED: the test environment has neither the text field nor the "Job title" filter.
+  @blocked @regression
   Scenario: The job title filter narrows a text search
     Given a colleague is listed
     And I have searched for part of their name
@@ -16,8 +42,9 @@ Feature: Narrow and organise the colleagues list
     Then every listed colleague has their job title and matches the search
     And the counter shows no more colleagues than before filtering
 
-  @manual @regression
-  Scenario: Resetting the filters brings back the unfiltered results
+  # BLOCKED: needs the text field and the "Job title" filter.
+  @blocked @regression
+  Scenario: Resetting the filters keeps the search text
     # Assumption: "Reset filters" clears the filters but keeps the search text.
     Given I have searched for "an"
     And I have filtered by a job title
@@ -25,7 +52,8 @@ Feature: Narrow and organise the colleagues list
     Then no filter is applied
     And the counter shows the same number of colleagues as before filtering
 
-  @manual @regression
+  # BLOCKED: needs the text field and the "Job title" filter.
+  @blocked @regression
   Scenario: A filter combination that matches nobody shows no results
     Given I have filtered by a job title
     When I search for the name of a colleague with a different job title
@@ -45,28 +73,28 @@ Feature: Narrow and organise the colleagues list
 
   @manual @regression
   Scenario: Sorting applies to the search results, not just the current page
-    Given I have searched for "a"
+    Given I have filtered by a seniority
     And the results span more than one page
     When I sort the list Z-A
     Then the first page starts with the colleague who comes last alphabetically
 
   @manual @regression
   Scenario: Results are split into pages of 12
-    Given more than 12 colleagues match my search
+    Given more than 12 colleagues match my filters
     Then the first page lists 12 colleagues
     And the last page lists at most 12 colleagues
     And no colleague appears on two pages
 
   @manual @regression
-  Scenario: Search, filters and sorting are kept when changing page
-    Given I have searched for "a", filtered by a job title and sorted Z-A
+  Scenario: Filters and sorting are kept when changing page
+    Given I have filtered by a seniority and sorted Z-A
     And the results span more than one page
     When I go to the next page
-    Then the search, the filter and the sorting are still applied
+    Then the filter and the sorting are still applied
     And the counter does not change
 
   @manual
   Scenario: The counter shows all matching colleagues, not only the current page
     # Assumption, to be confirmed with the PO.
-    Given more than 12 colleagues match my search
+    Given more than 12 colleagues match my filters
     Then the counter shows more than 12 colleagues

@@ -1,12 +1,11 @@
-@search
+# BLOCKED: in the test environment the page has no "Name or role" text field, so nothing in
+# this feature can be executed, by hand or automatically. The scenarios describe the story as
+# written and go back to @smoke / @regression / @manual once the field is available.
+@search @blocked
 Feature: Search colleagues by name or job title
   As an employee
   I want to search for a colleague by name or job title
   So that I can quickly find the right person
-
-  # The environment is shared and its data changes over time: automated scenarios never
-  # rely on fixed names or totals, they take their search terms from the colleagues
-  # currently listed and check relationships (every result matches, counter is consistent).
 
   Background:
     Given I am logged in as an employee
@@ -32,26 +31,26 @@ Feature: Search colleagues by name or job title
     And the counter shows 0 colleagues
     And no colleague is listed
 
-  @manual @regression
+  @regression
   Scenario: Text in the middle of a word is matched
     Given a colleague whose surname is "Bianchi" is in the company
     When I search for "anch"
     Then "Bianchi" is among the results
 
-  @manual @regression
+  @regression
   Scenario: Leading and trailing spaces are ignored
     # Assumption: the search trims the text. To be confirmed with the PO.
     When I search for "  bianchi  "
     Then I get the same results as searching for "bianchi"
 
-  @manual @regression
+  @regression
   Scenario: An empty search lists all colleagues
     # Assumption: an empty search is not an error and resets the list.
     Given I have searched for "bianchi"
     When I clear the search text and search again
     Then the counter shows the same number of colleagues as when I opened the page
 
-  @manual @regression
+  @regression
   Scenario Outline: Names with accents or special characters can be found
     # Open question for the PO: should "Nicolo" also find "Nicolò"?
     Given a colleague named "<name>" is in the company
@@ -64,7 +63,6 @@ Feature: Search colleagues by name or job title
       | Anna D'Amico   | d'amico  |
       | Jean-Luc Moret | jean-luc |
 
-  @manual
   Scenario: Search text that looks like code is treated as plain text
     When I search for "<script>alert(1)</script>"
     Then I am told that there are no results

@@ -1,31 +1,23 @@
 import { Locator } from '@playwright/test';
 
-export interface ColleagueDetails {
-  name: string;
-  jobTitle: string;
-}
-
 /**
- * One colleague in the results: initials, name, job title and, for the
- * logged-in user, the "You" label. Used by SearchColleaguesPage.
+ * One colleague in the results: initials, name and, for the logged-in user,
+ * the "You" label. The card does not show the job title. Used by SearchColleaguesPage.
  */
 export class ColleagueCard {
   readonly name: Locator;
-  readonly jobTitle: Locator;
   readonly youLabel: Locator;
+  /** Covers the whole card. It has no accessible name, so it is found by role only. */
+  readonly profileLink: Locator;
 
   constructor(readonly root: Locator) {
-    // TO VERIFY on the real DOM: the name is expected to be the card heading.
-    this.name = root.getByRole('heading').or(root.getByTestId('colleague-name')).first();
-    this.jobTitle = root.getByTestId('colleague-role').or(root.locator('p')).first();
+    this.name = root.getByRole('heading', { level: 4 });
     this.youLabel = root.getByText('You', { exact: true });
+    this.profileLink = root.getByRole('link');
   }
 
-  async details(): Promise<ColleagueDetails> {
-    return {
-      name: (await this.name.innerText()).trim(),
-      jobTitle: (await this.jobTitle.innerText()).trim(),
-    };
+  async displayName(): Promise<string> {
+    return (await this.name.innerText()).trim();
   }
 
   async isCurrentUser(): Promise<boolean> {
@@ -33,6 +25,6 @@ export class ColleagueCard {
   }
 
   async open(): Promise<void> {
-    await this.name.click();
+    await this.profileLink.click();
   }
 }
