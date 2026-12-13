@@ -13,10 +13,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  // Shared environment with real users: keep the load low.
-  workers: process.env.CI ? 2 : undefined,
-  timeout: 60_000,
-  expect: { timeout: 10_000 },
+  // Shared environment with real users: keep the load low, locally too.
+  workers: 2,
+  // Under load the environment can take more than 10 seconds to answer a search.
+  timeout: 120_000,
+  expect: { timeout: 30_000 },
   reporter: [
     ['list'],
     ['html', { open: 'never' }],
