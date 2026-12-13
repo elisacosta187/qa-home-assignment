@@ -46,7 +46,7 @@ Controlli statici: `npm run typecheck` e `npm run lint`.
 
 ## CI
 
-`.github/workflows/e2e.yml` gira **a ogni push** (su ogni branch) e sulle pull request: type check,
+`.github/workflows/e2e.yml` gira **a ogni push** (su ogni branch), una volta sola: type check,
 lint, test su Chromium. Report HTML e trace dei fallimenti sono caricati come artifact. Da
 *Actions → E2E tests → Run workflow* si può lanciare a mano scegliendo ambiente e tag.
 
@@ -58,10 +58,11 @@ condiviso tre browser triplicherebbero tempi e rischio di flaky senza aggiungere
 ```
 config/            ambienti, credenziali da env, percorsi
 features/          scenari Gherkin (automatizzati e manuali)
+src/api/           client dell'API di ricerca
 src/components/    elementi riusati in più pagine (Sidebar, ColleagueCard)
 src/pages/         page object (Login, SearchColleagues, ColleagueProfile)
-src/support/       fixture (page object pronti all'uso), utility di testo
-tests/             test Playwright e setup del login
+src/support/       fixture (page object e client API pronti all'uso), utility di testo
+tests/             test Playwright (interfaccia e API) e setup del login
 ```
 
 **Page Object.** Gli elementi che compaiono in più pagine sono **componenti** e non pagine:
@@ -87,6 +88,16 @@ Nessun errore in console o nelle chiamate di rete. Può essere un difetto, una c
 tenant o una modifica non ancora allineata alla story: **va chiarito con il PO**. Poiché la ricerca
 per nome o ruolo è il cuore della story, la considero una segnalazione bloccante.
 
+**Il backend invece la supporta già.** `GET /api/employees/search`, la chiamata usata dalla pagina,
+accetta un parametro `nameOrRole` e restituisce anche il ruolo (`jobTitle`), che le card non mostrano.
+Il parametro è stato trovato per tentativi con Claude, senza documentazione dell'API: va confermato con
+il team backend.
+Due comportamenti da segnalare:
+
+- gli spazi iniziali e finali **non** vengono ignorati: con spazi attorno a un cognome esistente non
+  trova nessuno;
+- `%` e `_` restituiscono tutti i colleghi: sembrano trattati come caratteri jolly e non come testo.
+
 Problemi di accessibilità trovati verificando i selettori:
 
 - le etichette di Seniority, Geography, Manager e Functional manager puntano a un `id` inesistente:
@@ -110,10 +121,11 @@ Il costo è che `.feature` e test vanno tenuti allineati a mano.
 | `@manual` | Verifica manuale (motivo indicato nello scenario o qui sotto) |
 | `@blocked` | Non eseguibile: richiede una funzione assente nell'ambiente di test |
 | `@search`, `@filters`, `@profile` | Area funzionale (a livello di feature) |
+| `@api` | Test sull'API, senza interfaccia (solo in `tests/`) |
 
-**La CI verde non copre la ricerca testuale.** Tutta la feature `search-colleagues.feature` è
-`@blocked`: gli scenari descrivono la story com'è scritta e torneranno attivi quando il campo sarà
-disponibile.
+**La CI verde copre la ricerca testuale solo sull'API, non nell'interfaccia.** Tutta la feature
+`search-colleagues.feature` è `@blocked`: gli scenari descrivono la story com'è scritta e torneranno
+attivi quando il campo sarà disponibile.
 
 ### Cosa è automatizzato e perché
 
@@ -123,6 +135,9 @@ disponibile.
 | Un filtro che non trova nessuno mostra "No results" | `@regression` | Caso negativo, deterministico: un valore casuale applicato tramite l'URL della ricerca |
 | "Reset filters" riporta tutti i colleghi | `@regression` | Confronta il contatore prima del filtro e dopo il reset |
 | Apertura del profilo pubblico da una card | `@smoke` | È il valore finale della story ("open their public profile") |
+| API: parte di un cognome o di un ruolo trova il collega, maiuscole ignorate | `@smoke` | È il cuore della story: finché manca il campo si può verificare solo qui |
+| API: un testo che non trova nessuno restituisce una lista vuota | `@regression` | Caso negativo della ricerca testuale |
+| API: senza sessione risponde 401 | `@regression` | I dati dei colleghi non devono essere pubblici |
 
 **Dati.** L'ambiente è condiviso e cambia nel tempo, quindi nessun test usa nomi o totali fissi.
 Gli scenari scelgono a runtime un collega tra quelli elencati e ne ricavano i dati da verificare.
@@ -143,10 +158,12 @@ grandi volumi.
 
 ## Assunzioni
 
-Le prime tre righe riguardano la ricerca testuale, oggi non verificabile (vedi *Stato dell'applicazione*).
+Le prime tre righe riguardano la ricerca testuale, oggi verificabile solo sull'API (vedi *Stato
+dell'applicazione*).
 
-- La ricerca è "contiene" (non solo "inizia con") ed è applicata a nome e ruolo.
-- Una ricerca vuota mostra tutti i colleghi; spazi iniziali e finali vengono ignorati.
+- La ricerca è "contiene" (non solo "inizia con") ed è applicata a nome e ruolo (verificato sull'API).
+- Una ricerca vuota mostra tutti i colleghi (verificato sull'API); spazi iniziali e finali dovrebbero
+  essere ignorati, ma oggi l'API non lo fa.
 - "Reset filters" azzera i filtri ma non il testo di ricerca.
 - Il contatore mostra il totale dei risultati, non solo quelli della pagina corrente (verificato).
 - I filtri si applicano solo premendo "Search"; "Reset filters" ha effetto immediato (verificato).
@@ -159,8 +176,8 @@ Le prime tre righe riguardano la ricerca testuale, oggi non verificabile (vedi *
 La story chiede di cercare un collega per nome o ruolo, ma nell'ambiente di test il campo "Name or
 role" non c'è (vedi *Stato dell'applicazione*). Da chiarire:
 
-- Il campo manca per un difetto, per una configurazione del tenant o perché non è ancora stato
-  rilasciato?
+- L'API supporta già la ricerca (`nameOrRole`). Il campo manca per un difetto, per una configurazione
+  del tenant o perché non è ancora stato rilasciato?
 - Se è previsto, quando e in quale ambiente sarà disponibile per i test?
 - Se è stato tolto di proposito, come si cerca un collega per nome? La story e i criteri di
   accettazione vanno aggiornati?
