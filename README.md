@@ -152,6 +152,32 @@ Le prime tre righe riguardano la ricerca testuale, oggi non verificabile (vedi *
 - I filtri si applicano solo premendo "Search"; "Reset filters" ha effetto immediato (verificato).
 - Il profilo pubblico è in sola lettura per un Employee.
 
+## Punti aperti
+
+### Per il PO: campo di ricerca per nome
+
+La story chiede di cercare un collega per nome o ruolo, ma nell'ambiente di test il campo "Name or
+role" non c'è (vedi *Stato dell'applicazione*). Da chiarire:
+
+- Il campo manca per un difetto, per una configurazione del tenant o perché non è ancora stato
+  rilasciato?
+- Se è previsto, quando e in quale ambiente sarà disponibile per i test?
+- Se è stato tolto di proposito, come si cerca un collega per nome? La story e i criteri di
+  accettazione vanno aggiornati?
+
+Fino alla risposta, gli scenari di ricerca testuale restano `@blocked`.
+
+### Per il team frontend: `data-testid` sugli elementi interagibili
+
+La richiesta è aggiungere un `data-testid` stabile e univoco a **tutti gli elementi interagibili**
+della pagina: filtri e relative opzioni, "Search", "Reset filters", ordinamento, paginazione, link
+delle card e, quando ci sarà, il campo di ricerca. Serve anche sul contatore e sulla card, che non sono
+interagibili ma vengono letti dai test. Oggi la pagina non ne espone nessuno e alcuni selettori
+dipendono dalla struttura del DOM.
+
+I test id non sostituiscono l'accessibilità: vanno corretti anche `for`/`id` delle etichette dei filtri
+e va dato un nome al link della card.
+
 ## Selettori
 
 Verificati sul DOM reale. Ordine di preferenza: **ruolo e nome accessibile** (`getByRole`), poi
@@ -167,8 +193,7 @@ pagina. CSS e XPath sono l'ultima risorsa e restano incapsulati nei page object.
   - i **filtri** Seniority, Geography e Manager: l'etichetta non è collegata al campo, quindi si
     parte dal testo dell'etichetta e si risale al contenitore.
 
-La proposta al team frontend è correggere `for`/`id` delle etichette, dare un nome al link della card
-e aggiungere un `data-testid` al contatore.
+Le richieste al team frontend sono in *Punti aperti*.
 
 ## Uso dell'AI
 
