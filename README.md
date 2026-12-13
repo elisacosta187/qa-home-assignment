@@ -197,9 +197,10 @@ e va dato un nome al link della card.
 
 ## Selettori
 
-Verificati sul DOM reale. Ordine di preferenza: **ruolo e nome accessibile** (`getByRole`), poi
-**testo di dominio stabile** ("No results", "You"). L'app non espone nessun `data-testid` nella
-pagina. CSS e XPath sono l'ultima risorsa e restano incapsulati nei page object.
+Verificati sul DOM reale. Ordine di preferenza: **`data-testid`**, poi **ruolo e nome accessibile**
+(`getByRole`), etichetta e **testo di dominio stabile** ("No results", "You"). Oggi la pagina non espone
+nessun `data-testid`, quindi i test partono dal ruolo. CSS e XPath sono l'ultima risorsa e restano
+incapsulati nei page object.
 
 - **Facile**: voce della sidebar, pulsanti "Search" e "Reset filters", titolo del profilo, campi del
   profilo (sono `dt`/`dd`, quindi ruolo `term`), testo "No results".
