@@ -34,12 +34,12 @@ repository**: in locale stanno in `.env` (ignorato da git), in CI nei secret Git
 npm test                    # tutti gli scenari automatizzati
 npm run test:smoke          # solo @smoke
 npm run test:regression     # solo @regression
+npm run test:debug          # passo passo, con Playwright Inspector
 ENV=staging npm test        # altro ambiente
 npm run report              # apre l'ultimo report HTML
 ```
 
-`npm test` esegue prima `bddgen`, che genera i test Playwright dai file `.feature` nella cartella
-`.features-gen/` (non versionata). Il login avviene una sola volta per run (`tests/auth.setup.ts`)
+Il login avviene una sola volta per run (`tests/auth.setup.ts`)
 e la sessione viene riusata da tutti gli scenari.
 
 Controlli statici: `npm run typecheck` e `npm run lint`.
@@ -60,9 +60,8 @@ config/            ambienti, credenziali da env, percorsi
 features/          scenari Gherkin (automatizzati e manuali)
 src/components/    elementi riusati in più pagine (Sidebar, ColleagueCard)
 src/pages/         page object (Login, SearchColleagues, ColleagueProfile)
-src/steps/         step definitions dei soli scenari automatizzati
-src/support/       fixture, contesto dello scenario, utility di testo
-tests/             setup del login
+src/support/       fixture (page object pronti all'uso), utility di testo
+tests/             test Playwright e setup del login
 ```
 
 **Page Object.** Gli elementi che compaiono in più pagine sono **componenti** e non pagine:
@@ -70,7 +69,7 @@ tests/             setup del login
 la navigazione si definisce una volta sola. `ColleagueCard` incapsula una card dei risultati
 (nome, etichetta "You", apertura del profilo). I page object espongono azioni e letture di
 dominio (`filterBy`, `resetFilters`, `resultsCount`, `pickColleague`). Le asserzioni stanno
-negli step, così i page object restano riusabili per scenari diversi.
+nei test, così i page object restano riusabili per scenari diversi.
 
 ## Stato dell'applicazione
 
@@ -96,8 +95,13 @@ Problemi di accessibilità trovati verificando i selettori:
 
 ## Scenari
 
-Tutti gli scenari sono nei file `.feature`. Quelli con tag `@manual` o `@blocked` sono documentati ma
-non generati come test (filtro `not @manual and not @blocked` in `playwright.config.ts`).
+Tutti gli scenari sono nei file `.feature`, che sono **documentazione**: non vengono eseguiti. Quelli
+senza tag `@manual` o `@blocked` hanno un test con lo stesso titolo in `tests/`, dove i passi sono
+`test.step` leggibili anche nel report.
+
+Ho scelto test Playwright normali invece di un runner Gherkin (es. `playwright-bdd`): per pochi
+scenari evita un passaggio di generazione e un livello di step definitions, e il debug è più diretto.
+Il costo è che `.feature` e test vanno tenuti allineati a mano.
 
 | Tag | Significato |
 |---|---|
@@ -168,12 +172,16 @@ e aggiungere un `data-testid` al contatore.
 
 ## Uso dell'AI
 
-<!-- TODO: da completare a mano a fine progetto: deve raccontare la tua esperienza. -->
-
-- **Strumento**: Claude Code.
-- **Come l'ho guidato**: …
-- **Cosa ho cambiato a mano**: …
-- **Cosa ho scartato**: …
+- **Strumento**: Claude Code, con Claude in Chrome per leggere il DOM reale dell'app.
+- **Come l'ho guidato**: prima un piano a fasi con i passi miei e quelli di Claude, poi una richiesta
+  per volta: verificare i selettori sull'app dal mio account, correggere i page object, portare la CI
+  a verde. Quando è emerso che il campo di ricerca non c'è, ho deciso io di tenere quegli scenari come
+  `@blocked` e di automatizzare ciò che esiste, invece di lasciare la CI rossa.
+- **Cosa ho cambiato a mano**: scaffolding iniziale di Playwright, credenziali in `.env` e nei secret
+  GitHub, script `test:debug`.
+- **Cosa ho scartato**: `playwright-bdd`, proposto da Claude. Lo step `bddgen` e le step definitions
+  erano troppa struttura per quattro scenari: ho chiesto test Playwright semplici, page object e
+  `test.step` parlanti. Scartati anche i primi selettori, scritti senza vedere l'app.
 
 ## Limiti del progetto
 

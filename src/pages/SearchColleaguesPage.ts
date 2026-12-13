@@ -5,7 +5,7 @@ import { exactIgnoringCase } from '../support/text';
 
 /**
  * "Search colleagues": filters, counter and results.
- * Exposes domain actions and readings; assertions stay in the steps.
+ * Exposes domain actions and readings; assertions stay in the tests.
  *
  * The "Name or role" text field and the "Job title" filter described in the story are
  * not in the test environment, so they have no locator here (see the @blocked scenarios).
@@ -88,6 +88,16 @@ export class SearchColleaguesPage extends BasePage {
   async cards(): Promise<ColleagueCard[]> {
     await expect(this.cardLocator.first()).toBeVisible();
     return (await this.cardLocator.all()).map((card) => new ColleagueCard(card));
+  }
+
+  /** Opens the profile of the colleague at the given position in the list. */
+  async openProfile(index: number): Promise<void> {
+    await (await this.cards())[index].open();
+  }
+
+  async goBackToResults(): Promise<void> {
+    await this.page.goBack();
+    await expect(this.heading).toBeVisible();
   }
 
   /** First listed colleague who is not the logged-in user. */

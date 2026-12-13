@@ -40,9 +40,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Generate specs from .feature files
-        run: npx bddgen
-
       - name: Type check and lint
         run: |
           npm run typecheck

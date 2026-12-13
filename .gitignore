@@ -9,9 +9,6 @@ node_modules/
 # Saved login session: contains auth cookies, never commit
 /playwright/.auth/
 
-# playwright-bdd generated specs (rebuilt by `bddgen`)
-/.features-gen/
-
 # Local secrets: only .env.example is versioned
 .env
 .env.*
