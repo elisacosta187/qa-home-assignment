@@ -46,7 +46,7 @@ Controlli statici: `npm run typecheck` e `npm run lint`.
 
 ## CI
 
-`.github/workflows/e2e.yml` gira **a ogni push** (su ogni branch) e sulle pull request: type check,
+`.github/workflows/e2e.yml` gira **a ogni push** (su ogni branch), una volta sola: type check,
 lint, test su Chromium. Report HTML e trace dei fallimenti sono caricati come artifact. Da
 *Actions → E2E tests → Run workflow* si può lanciare a mano scegliendo ambiente e tag.
 

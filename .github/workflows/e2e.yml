@@ -1,9 +1,9 @@
 name: E2E tests
 
 on:
-  # Every push, on every branch (as required by the assignment).
+  # Every push, on every branch (as required by the assignment). No pull_request trigger: it would
+  # run the same tests twice, and the result of the push already shows on the pull request.
   push:
-  pull_request:
   # Manual run: choose environment and tag expression.
   workflow_dispatch:
     inputs:
