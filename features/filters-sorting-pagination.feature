@@ -33,7 +33,7 @@ Feature: Narrow and organise the colleagues list
     Then no seniority filter is applied
     And the counter shows the same number of colleagues as before filtering
 
-  # BLOCKED: the test environment has neither the text field nor the "Job title" filter.
+  # Blocked by: no text field and no "Job title" filter in the test environment.
   @blocked @regression
   Scenario: The job title filter narrows a text search
     Given a colleague is listed
@@ -42,7 +42,7 @@ Feature: Narrow and organise the colleagues list
     Then every listed colleague has their job title and matches the search
     And the counter shows no more colleagues than before filtering
 
-  # BLOCKED: needs the text field and the "Job title" filter.
+  # Blocked by: no text field and no "Job title" filter in the test environment.
   @blocked @regression
   Scenario: Resetting the filters keeps the search text
     # Assumption: "Reset filters" clears the filters but keeps the search text.
@@ -52,7 +52,7 @@ Feature: Narrow and organise the colleagues list
     Then no filter is applied
     And the counter shows the same number of colleagues as before filtering
 
-  # BLOCKED: needs the text field and the "Job title" filter.
+  # Blocked by: no text field and no "Job title" filter in the test environment.
   @blocked @regression
   Scenario: A filter combination that matches nobody shows no results
     Given I have filtered by a job title
