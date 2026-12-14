@@ -1,6 +1,6 @@
 import { Locator, Page } from '@playwright/test';
 
-/** Used only by tests/auth.setup.ts: scenarios start from a saved session. */
+/** Used only by src/support/globalSetup.ts: scenarios start from a saved session. */
 export class LoginPage {
   readonly username: Locator;
   readonly password: Locator;

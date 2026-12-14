@@ -39,8 +39,9 @@ ENV=staging npm test        # altro ambiente
 npm run report              # apre l'ultimo report HTML
 ```
 
-Il login avviene una sola volta per run (`tests/auth.setup.ts`)
-e la sessione viene riusata da tutti gli scenari.
+Il login avviene una sola volta per run (`src/support/globalSetup.ts`) e la sessione viene riusata da
+tutti gli scenari. È un *global setup* e non un test di setup per una ragione di sicurezza: Playwright
+scrive nel report i parametri di ogni azione dei test, quindi anche la password digitata nel login.
 
 Controlli statici: `npm run typecheck` e `npm run lint`.
 
@@ -61,8 +62,8 @@ features/          scenari Gherkin (automatizzati e manuali)
 src/api/           client dell'API di ricerca
 src/components/    elementi riusati in più pagine (Sidebar, ColleagueCard)
 src/pages/         page object (Login, SearchColleagues, ColleagueProfile)
-src/support/       fixture (page object e client API pronti all'uso), utility di testo
-tests/             test Playwright (interfaccia e API) e setup del login
+src/support/       login iniziale, fixture (page object e client API pronti all'uso), utility di testo
+tests/             test Playwright (interfaccia e API)
 ```
 
 **Page Object.** Gli elementi che compaiono in più pagine sono **componenti** e non pagine:
