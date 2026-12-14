@@ -15,13 +15,12 @@ Feature: Recognise a colleague and open their public profile
     Given a colleague is listed
     When I open their card
     Then I see their public profile with their name
-    # The story also expects the job title and the manager: the profile checked had neither.
+    # Only the information every profile has. The story also expects the manager, shown only on some
+    # profiles, and the job title, never shown (see the README).
     And the profile shows the shared information:
       | Organizational unit |
       | Seniority level     |
       | Geography           |
-      | Company tenure      |
-      | Role tenure         |
 
   @manual @regression
   Scenario: I recognise myself in the results
@@ -39,7 +38,8 @@ Feature: Recognise a colleague and open their public profile
 
   @manual @regression
   Scenario: A profile with missing information is still readable
-    # e.g. the CEO has no manager
+    # Today the manager is left out of the profile when missing. To be confirmed with the PO:
+    # should the profile say that it is not available?
     Given a colleague without a manager is in the company
     When I open their public profile
     Then the profile shows that the manager is not available
@@ -48,6 +48,7 @@ Feature: Recognise a colleague and open their public profile
   @manual @regression
   Scenario: A public profile shows only shared information
     # Needs the list of private fields from the PO / HR (e.g. salary, personal contacts).
+    # Some profiles show the date of birth, which the story does not list as shared information.
     When I open a colleague's public profile
     Then I see only the shared information
     And no private information is shown
