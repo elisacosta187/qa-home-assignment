@@ -98,10 +98,9 @@ ricerca e profili dei primi 12 colleghi in elenco. La pagina **non corrisponde a
 | Unità organizzativa, seniority, sede | Presenti in tutti e 12 |
 | *(non previsto)* Data di nascita | **Visibile in 3 su 12** a un normale Employee |
 
-Nessun errore in console o nelle chiamate di rete. Può essere un difetto, una configurazione del
-tenant o una modifica non ancora allineata alla story: **va chiarito con il PO**. Poiché la ricerca
-per nome o ruolo è il cuore della story, la considero una segnalazione bloccante. La data di nascita è
-invece una possibile questione di privacy (vedi *Punti aperti*).
+Nessun errore in console o nelle chiamate di rete. La story chiede il campo di ricerca in modo esplicito
+ed è il suo cuore: la sua assenza è un **difetto bloccante da segnalare al team di sviluppo**. La data di
+nascita è invece una possibile questione di privacy, da chiarire con il PO (vedi *Punti aperti*).
 
 **Il backend invece la supporta già.** `GET /api/employees/search`, la chiamata usata dalla pagina,
 accetta un parametro `nameOrRole` e restituisce anche il ruolo (`jobTitle`), che le card non mostrano.
@@ -173,8 +172,10 @@ Gli scenari scelgono a runtime un collega tra quelli elencati e ne ricavano i da
     sia quello voluto, accenti compresi;
   - *bug nella visualizzazione dei colleghi*: scorrendo l'elenco ordinato un collega è ripetuto e uno
     manca (vedi *Stato dell'applicazione*). Va prima corretto.
-- **Paginazione (12 per pagina, mantenimento dei filtri tra le pagine)**: dipende dal volume di dati
-  presenti, che in un ambiente condiviso non controllo.
+- **Paginazione (12 per pagina, mantenimento dei filtri tra le pagine)**: si può automatizzare, ricavando
+  i valori attesi dal contatore. Oggi però il controllo più importante, che nessun collega sia ripetuto o
+  mancante, fallirebbe per il bug descritto in *Stato dell'applicazione*. È da aggiungere appena il bug
+  è corretto.
 - **Contenuto del profilo** (campi mancanti, assenza di dati privati): va prima definito cosa è
   "privato", a partire dalla data di nascita, e cosa mostrare quando un dato manca.
 
@@ -196,18 +197,17 @@ dell'applicazione*).
 
 ## Punti aperti
 
-### Per il PO: campo di ricerca per nome
+### Per il team di sviluppo: campo di ricerca per nome o ruolo (bloccante)
 
-La story chiede di cercare un collega per nome o ruolo, ma nell'ambiente di test il campo "Name or
-role" non c'è (vedi *Stato dell'applicazione*). Da chiarire:
+- **Atteso**: nella pagina "Search colleagues" c'è il campo "Name or role", come chiede la story.
+- **Trovato**: con l'utente Employee di test il campo non c'è. Mancano anche il filtro "Job title" e il
+  ruolo sulle card.
+- **Indizio**: l'API supporta già la ricerca (`nameOrRole`) e restituisce il ruolo, quindi sembra mancare
+  solo la parte di interfaccia. Da verificare se dipende dalla configurazione del tenant o da un rilascio
+  non ancora arrivato in questo ambiente.
 
-- L'API supporta già la ricerca (`nameOrRole`). Il campo manca per un difetto, per una configurazione
-  del tenant o perché non è ancora stato rilasciato?
-- Se è previsto, quando e in quale ambiente sarà disponibile per i test?
-- Se è stato tolto di proposito, come si cerca un collega per nome? La story e i criteri di
-  accettazione vanno aggiornati?
-
-Fino alla risposta, gli scenari di ricerca testuale restano `@blocked`.
+Il PO va coinvolto solo se il campo è stato tolto di proposito: in quel caso va aggiornata la story. Fino
+alla correzione, gli scenari di ricerca testuale restano `@blocked`.
 
 ### Per il PO: data di nascita nel profilo pubblico
 
@@ -260,11 +260,10 @@ Le richieste al team frontend sono in *Punti aperti*.
 
 ## Limiti del progetto
 
-1. **Dati non controllati.** L'ambiente è condiviso, quindi paginazione, ordinamento e casi
-   specifici (es. nomi con accenti) non sono automatizzabili in modo stabile.
+1. **Dati non controllati.** L'ambiente è condiviso: i test ricavano i dati a runtime, ma i casi che
+   richiedono una persona precisa (es. un nome con accenti, oggi assente) non sono automatizzabili in
+   modo stabile.
    *Serve*: un tenant di test con dati seedati e ripristinabili. *Chi coinvolgere*: backend/DevOps.
 2. **Selettori senza `data-testid`.** Contatore e card dipendono dalla struttura del DOM.
    *Serve*: una convenzione sui test id concordata e verificata in code review. *Chi coinvolgere*:
    il team frontend.
-3. **Solo Chromium, nessun controllo visuale o di accessibilità.** *Serve*: un progetto con axe e
-   screenshot di riferimento, e budget di tempo in CI. *Chi coinvolgere*: design e frontend.
