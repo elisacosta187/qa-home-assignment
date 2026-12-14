@@ -267,5 +267,3 @@ Le richieste al team frontend sono in *Punti aperti*.
 2. **Selettori senza `data-testid`.** Contatore e card dipendono dalla struttura del DOM.
    *Serve*: una convenzione sui test id concordata e verificata in code review. *Chi coinvolgere*:
    il team frontend.
-3. **Solo Chromium, nessun controllo visuale o di accessibilità.** *Serve*: un progetto con axe e
-   screenshot di riferimento, e budget di tempo in CI. *Chi coinvolgere*: design e frontend.
