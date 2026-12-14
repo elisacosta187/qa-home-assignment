@@ -173,8 +173,10 @@ Gli scenari scelgono a runtime un collega tra quelli elencati e ne ricavano i da
     sia quello voluto, accenti compresi;
   - *bug nella visualizzazione dei colleghi*: scorrendo l'elenco ordinato un collega è ripetuto e uno
     manca (vedi *Stato dell'applicazione*). Va prima corretto.
-- **Paginazione (12 per pagina, mantenimento dei filtri tra le pagine)**: dipende dal volume di dati
-  presenti, che in un ambiente condiviso non controllo.
+- **Paginazione (12 per pagina, mantenimento dei filtri tra le pagine)**: si può automatizzare, ricavando
+  i valori attesi dal contatore. Oggi però il controllo più importante, che nessun collega sia ripetuto o
+  mancante, fallirebbe per il bug descritto in *Stato dell'applicazione*. È da aggiungere appena il bug
+  è corretto.
 - **Contenuto del profilo** (campi mancanti, assenza di dati privati): va prima definito cosa è
   "privato", a partire dalla data di nascita, e cosa mostrare quando un dato manca.
 
@@ -260,8 +262,9 @@ Le richieste al team frontend sono in *Punti aperti*.
 
 ## Limiti del progetto
 
-1. **Dati non controllati.** L'ambiente è condiviso, quindi paginazione, ordinamento e casi
-   specifici (es. nomi con accenti) non sono automatizzabili in modo stabile.
+1. **Dati non controllati.** L'ambiente è condiviso: i test ricavano i dati a runtime, ma i casi che
+   richiedono una persona precisa (es. un nome con accenti, oggi assente) non sono automatizzabili in
+   modo stabile.
    *Serve*: un tenant di test con dati seedati e ripristinabili. *Chi coinvolgere*: backend/DevOps.
 2. **Selettori senza `data-testid`.** Contatore e card dipendono dalla struttura del DOM.
    *Serve*: una convenzione sui test id concordata e verificata in code review. *Chi coinvolgere*:
