@@ -21,7 +21,8 @@ test.describe('Recognise a colleague and open their public profile', { tag: '@pr
     });
 
     await test.step('The profile shows the shared information', async () => {
-      for (const label of ['Organizational unit', 'Seniority level', 'Geography', 'Company tenure', 'Role tenure']) {
+      // Only the fields every profile has: the others (e.g. manager, tenure) are hidden when missing.
+      for (const label of ['Organizational unit', 'Seniority level', 'Geography']) {
         await expect.soft(profilePage.field(label), `profile field "${label}"`).toBeVisible();
         await expect.soft(profilePage.fieldValue(label), `value of "${label}"`).not.toBeEmpty();
       }

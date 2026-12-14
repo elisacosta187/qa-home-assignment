@@ -6,6 +6,14 @@ mini-progetto **Playwright + TypeScript** che ne automatizza una parte.
 > As an employee, I want to search for a colleague by name or job title and narrow the list with
 > filters, so that I can quickly find the right person and open their public profile.
 
+**In breve**
+
+- **Automatizzato**: 4 scenari nell'interfaccia (filtri e apertura del profilo) e 4 test sull'API di ricerca.
+- **Bloccato**: la ricerca per nome o ruolo, cuore della story. Nell'ambiente di test il campo non c'è,
+  quindi è verificata solo sull'API.
+- **Da segnalare**: alcuni profili mostrano a un Employee la data di nascita del collega, non prevista dalla story.
+- **Manuale**: ordinamento, paginazione, etichetta "You" e contenuto del profilo, con il motivo di ciascuno.
+
 ## Installazione
 
 Requisiti: Node.js LTS (≥ 20).
@@ -39,8 +47,9 @@ ENV=staging npm test        # altro ambiente
 npm run report              # apre l'ultimo report HTML
 ```
 
-Il login avviene una sola volta per run (`tests/auth.setup.ts`)
-e la sessione viene riusata da tutti gli scenari.
+Il login avviene una sola volta per run (`src/support/globalSetup.ts`) e la sessione viene riusata da
+tutti gli scenari. È un *global setup* e non un test di setup per una ragione di sicurezza: Playwright
+scrive nel report i parametri di ogni azione dei test, quindi anche la password digitata nel login.
 
 Controlli statici: `npm run typecheck` e `npm run lint`.
 
@@ -61,8 +70,9 @@ features/          scenari Gherkin (automatizzati e manuali)
 src/api/           client dell'API di ricerca
 src/components/    elementi riusati in più pagine (Sidebar, ColleagueCard)
 src/pages/         page object (Login, SearchColleagues, ColleagueProfile)
-src/support/       fixture (page object e client API pronti all'uso), utility di testo
-tests/             test Playwright (interfaccia e API) e setup del login
+src/support/       login iniziale, fixture (page object e client API pronti all'uso), utility di testo
+tests/             test Playwright (interfaccia e API)
+.claude/rules/     regole per Claude Code su Gherkin, selettori e page object
 ```
 
 **Page Object.** Gli elementi che compaiono in più pagine sono **componenti** e non pagine:
@@ -74,19 +84,23 @@ nei test, così i page object restano riusabili per scenari diversi.
 
 ## Stato dell'applicazione
 
-Verifica sul DOM reale di `app.test.talentware.ai`, 12 dicembre 2026, utente Employee di test. La
-pagina **non corrisponde alla story** in alcuni punti centrali:
+Verifica sul DOM reale di `app.test.talentware.ai`, 14 dicembre 2026, utente Employee di test: pagina di
+ricerca e profili dei primi 12 colleghi in elenco. La pagina **non corrisponde alla story** in alcuni punti centrali:
 
 | Atteso dalla story | Trovato nell'app |
 |---|---|
 | Campo di testo "Name or role" | **Assente**: la pagina offre solo filtri a tendina |
 | Filtro "Job title" | **Assente** tra gli 11 filtri presenti |
-| Ruolo mostrato sulle card | Assente nelle card controllate: solo iniziali e nome (più "You" sulla propria) |
-| Ruolo e manager nel profilo pubblico | Assenti nel profilo controllato. Ci sono Organizational unit, Seniority level, Geography, Company tenure, Role tenure |
+| Ruolo mostrato sulle card | **Assente** in tutte e 12: solo iniziali e nome (più "You" sulla propria) |
+| Ruolo nel profilo pubblico | **Assente** in tutti e 12, anche se l'API ha il ruolo di ognuno. Uno solo ha un campo "Position", con un valore diverso da quel ruolo |
+| Manager nel profilo pubblico | Presente in 6 su 12. Negli altri il campo non compare |
+| Unità organizzativa, seniority, sede | Presenti in tutti e 12 |
+| *(non previsto)* Data di nascita | **Visibile in 3 su 12** a un normale Employee |
 
 Nessun errore in console o nelle chiamate di rete. Può essere un difetto, una configurazione del
 tenant o una modifica non ancora allineata alla story: **va chiarito con il PO**. Poiché la ricerca
-per nome o ruolo è il cuore della story, la considero una segnalazione bloccante.
+per nome o ruolo è il cuore della story, la considero una segnalazione bloccante. La data di nascita è
+invece una possibile questione di privacy (vedi *Punti aperti*).
 
 **Il backend invece la supporta già.** `GET /api/employees/search`, la chiamata usata dalla pagina,
 accetta un parametro `nameOrRole` e restituisce anche il ruolo (`jobTitle`), che le card non mostrano.
@@ -134,7 +148,7 @@ attivi quando il campo sarà disponibile.
 | Il filtro Seniority elenca solo i colleghi con quella seniority | `@smoke` | È il modo in cui oggi si restringe la lista. Il valore si legge a runtime da un profilo. Le card non lo mostrano, quindi il test riapre i primi 3 profili trovati |
 | Un filtro che non trova nessuno mostra "No results" | `@regression` | Caso negativo, deterministico: un valore casuale applicato tramite l'URL della ricerca |
 | "Reset filters" riporta tutti i colleghi | `@regression` | Confronta il contatore prima del filtro e dopo il reset |
-| Apertura del profilo pubblico da una card | `@smoke` | È il valore finale della story ("open their public profile") |
+| Apertura del profilo pubblico da una card | `@smoke` | È il valore finale della story ("open their public profile"). Controlla solo i campi presenti in ogni profilo: gli altri dipendono dalla persona |
 | API: parte di un cognome o di un ruolo trova il collega, maiuscole ignorate | `@smoke` | È il cuore della story: finché manca il campo si può verificare solo qui |
 | API: un testo che non trova nessuno restituisce una lista vuota | `@regression` | Caso negativo della ricerca testuale |
 | API: senza sessione risponde 401 | `@regression` | I dati dei colleghi non devono essere pubblici |
@@ -150,8 +164,8 @@ Gli scenari scelgono a runtime un collega tra quelli elencati e ne ricavano i da
   Automatizzarlo su una regola indovinata produrrebbe falsi allarmi. Va prima chiarito con il PO.
 - **Paginazione (12 per pagina, mantenimento dei filtri tra le pagine)**: dipende dal volume di dati
   presenti, che in un ambiente condiviso non controllo.
-- **Contenuto del profilo** (campi mancanti, assenza di dati privati): richiede dati specifici e la
-  definizione di cosa è "privato".
+- **Contenuto del profilo** (campi mancanti, assenza di dati privati): va prima definito cosa è
+  "privato", a partire dalla data di nascita, e cosa mostrare quando un dato manca.
 
 **Fuori scope** (da consegna): "Send message", modifica del profilo, altre pagine, prestazioni con
 grandi volumi.
@@ -183,6 +197,13 @@ role" non c'è (vedi *Stato dell'applicazione*). Da chiarire:
   accettazione vanno aggiornati?
 
 Fino alla risposta, gli scenari di ricerca testuale restano `@blocked`.
+
+### Per il PO: data di nascita nel profilo pubblico
+
+In 3 dei 12 profili controllati un Employee vede la data di nascita del collega. La story non la elenca
+tra le informazioni condivise (unità organizzativa, ruolo, manager, seniority, sede). Da chiarire, anche
+con HR o chi si occupa di privacy: è una scelta, magari del singolo dipendente, o un dato esposto per
+errore?
 
 ### Per il team frontend: `data-testid` sugli elementi interagibili
 
@@ -216,22 +237,20 @@ Le richieste al team frontend sono in *Punti aperti*.
 ## Uso dell'AI
 
 - **Strumento**: Claude Code, con Claude in Chrome per leggere il DOM reale dell'app.
-- **Come l'ho guidato**: prima un piano a fasi con i passi miei e quelli di Claude, poi una richiesta
-  per volta: verificare i selettori sull'app dal mio account, correggere i page object, portare la CI
-  a verde. Quando è emerso che il campo di ricerca non c'è, ho deciso io di tenere quegli scenari come
-  `@blocked` e di automatizzare ciò che esiste, invece di lasciare la CI rossa.
-- **Cosa ho cambiato a mano**: scaffolding iniziale di Playwright, credenziali in `.env` e nei secret
-  GitHub, script `test:debug`.
-- **Cosa ho scartato**: `playwright-bdd`, proposto da Claude. Lo step `bddgen` e le step definitions
-  erano troppa struttura per quattro scenari: ho chiesto test Playwright semplici, page object e
-  `test.step` parlanti. Scartati anche i primi selettori, scritti senza vedere l'app.
+- **Come l'ho guidato**: un piano a fasi, poi una richiesta per volta. Le convenzioni su Gherkin, selettori
+  e page object sono in `.claude/rules/`. Davanti al campo di ricerca mancante ho deciso io di tenere
+  quegli scenari `@blocked` e automatizzare ciò che esiste.
+- **Cosa ho cambiato a mano**: scaffolding iniziale, credenziali in `.env` e nei secret, script `test:debug`.
+- **Cosa ho corretto**: Claude aveva scritto che il manager non c'è nei profili dopo averne guardato uno
+  solo. Alla fine ho chiesto una revisione critica di tutto il lavoro: su 12 profili il manager c'è in 6, ed
+  è emersa la data di nascita. Anche il test del profilo dipendeva da campi che non tutti hanno.
+- **Cosa ho scartato**: `playwright-bdd`, troppa struttura per quattro scenari, e i primi selettori, scritti
+  senza vedere l'app.
 
 ## Limiti del progetto
 
-<!-- TODO: rivedere a fine progetto. -->
-
 1. **Dati non controllati.** L'ambiente è condiviso, quindi paginazione, ordinamento e casi
-   specifici (colleghi senza manager, nomi con accenti) non sono automatizzabili in modo stabile.
+   specifici (es. nomi con accenti) non sono automatizzabili in modo stabile.
    *Serve*: un tenant di test con dati seedati e ripristinabili. *Chi coinvolgere*: backend/DevOps.
 2. **Selettori senza `data-testid`.** Contatore e card dipendono dalla struttura del DOM.
    *Serve*: una convenzione sui test id concordata e verificata in code review. *Chi coinvolgere*:

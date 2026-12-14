@@ -10,6 +10,7 @@ const env = getEnvironment();
 
 export default defineConfig({
   testDir: './tests',
+  globalSetup: './src/support/globalSetup.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -32,14 +33,9 @@ export default defineConfig({
   },
   projects: [
     {
-      name: 'setup',
-      testMatch: /.*\.setup\.ts/,
-    },
-    {
       // Chromium only: the story has no browser-specific behaviour and the
       // environment is shared, so extra browsers would add time and flakiness, not value.
       name: 'chromium',
-      dependencies: ['setup'],
       use: { ...devices['Desktop Chrome'], storageState: STORAGE_STATE },
     },
   ],
