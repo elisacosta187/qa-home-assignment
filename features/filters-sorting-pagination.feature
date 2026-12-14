@@ -60,11 +60,13 @@ Feature: Narrow and organise the colleagues list
     Then I am told that there are no results
 
   @manual @regression
-  Scenario Outline: Sort the colleagues by name
-    # Kept manual until the PO confirms the ordering rule:
-    # first name or surname, and how accents and letter case are ordered.
+  Scenario Outline: Sort the colleagues by surname
+    # Kept manual for two reasons:
+    # - the PO has to confirm the rule. Observed in the app: by surname, ignoring letter case, spaces
+    #   and punctuation;
+    # - known bug: browsing the sorted list, one colleague is repeated and another is missing.
     When I sort the list <order>
-    Then the colleagues are listed by name in <direction> order
+    Then the colleagues are listed by surname in <direction> order
 
     Examples:
       | order | direction  |
@@ -80,6 +82,7 @@ Feature: Narrow and organise the colleagues list
 
   @manual @regression
   Scenario: Results are split into pages of 12
+    # Known bug: today the last step fails, see the README.
     Given more than 12 colleagues match my filters
     Then the first page lists 12 colleagues
     And the last page lists at most 12 colleagues

@@ -11,7 +11,8 @@ mini-progetto **Playwright + TypeScript** che ne automatizza una parte.
 - **Automatizzato**: 4 scenari nell'interfaccia (filtri e apertura del profilo) e 4 test sull'API di ricerca.
 - **Bloccato**: la ricerca per nome o ruolo, cuore della story. Nell'ambiente di test il campo non c'è,
   quindi è verificata solo sull'API.
-- **Da segnalare**: alcuni profili mostrano a un Employee la data di nascita del collega, non prevista dalla story.
+- **Da segnalare**: alcuni profili mostrano a un Employee la data di nascita del collega, non prevista dalla story;
+  scorrendo le pagine dell'elenco, un collega compare due volte e un altro mai.
 - **Manuale**: ordinamento, paginazione, etichetta "You" e contenuto del profilo, con il motivo di ciascuno.
 
 ## Installazione
@@ -112,6 +113,12 @@ Due comportamenti da segnalare:
   trova nessuno;
 - `%` e `_` restituiscono tutti i colleghi: sembrano trattati come caratteri jolly e non come testo.
 
+**Bug: scorrendo l'elenco un collega non compare mai.** Con l'ordinamento A-Z e 12 colleghi per pagina, lo
+stesso collega è l'ultimo di pagina 3 e il primo di pagina 4, mentre un altro non compare in nessuna
+delle 21 pagine: il contatore dice 242, le persone diverse sono 241. Il risultato è lo stesso
+ripetendo la lettura e si vede anche sull'API, dove succede pure in Z-A con altre persone. Chiedendo
+all'API tutti i colleghi in una sola pagina ci sono tutti: il problema è nella divisione in pagine.
+
 Problemi di accessibilità trovati verificando i selettori:
 
 - le etichette di Seniority, Geography, Manager e Functional manager puntano a un `id` inesistente:
@@ -160,8 +167,12 @@ Gli scenari scelgono a runtime un collega tra quelli elencati e ne ricavano i da
 
 - **Etichetta "You"**: prossimo candidato all'automazione. Senza ricerca testuale la propria card va
   cercata pagina per pagina.
-- **Ordinamento A-Z / Z-A**: la regola non è specificata (nome o cognome? accenti? maiuscole?).
-  Automatizzarlo su una regola indovinata produrrebbe falsi allarmi. Va prima chiarito con il PO.
+- **Ordinamento A-Z / Z-A**, per due motivi:
+  - *regola da confermare*: la story non dice come si ordina. Nell'app l'ordine è per cognome e ignora
+    maiuscole, spazi e punteggiatura ("Danchi" viene prima di "Da Vinci"). Va confermato con il PO che
+    sia quello voluto, accenti compresi;
+  - *bug nella visualizzazione dei colleghi*: scorrendo l'elenco ordinato un collega è ripetuto e uno
+    manca (vedi *Stato dell'applicazione*). Va prima corretto.
 - **Paginazione (12 per pagina, mantenimento dei filtri tra le pagine)**: dipende dal volume di dati
   presenti, che in un ambiente condiviso non controllo.
 - **Contenuto del profilo** (campi mancanti, assenza di dati privati): va prima definito cosa è
