@@ -10,15 +10,12 @@ export class Sidebar {
   readonly root: Locator;
 
   constructor(page: Page) {
-    // Prefer the navigation landmark; data-testid as fallback if the landmark is missing.
-    this.root = page.getByRole('navigation').or(page.getByTestId('sidebar')).first();
+    // The pagination is a navigation too: only the sidebar is inside the complementary landmark.
+    this.root = page.getByRole('complementary').getByRole('navigation');
   }
 
   item(name: SidebarItem): Locator {
-    return this.root
-      .getByRole('link', { name, exact: true })
-      .or(this.root.getByRole('button', { name, exact: true }))
-      .first();
+    return this.root.getByRole('link', { name, exact: true });
   }
 
   async open(name: SidebarItem): Promise<void> {

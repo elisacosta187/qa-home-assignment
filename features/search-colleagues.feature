@@ -1,4 +1,4 @@
-# BLOCKED: in the test environment the page has no "Name or role" text field, so nothing in
+# Blocked by: no "Name or role" text field on the page in the test environment, so nothing in
 # this feature can be executed, by hand or automatically. The scenarios describe the story as
 # written and go back to @smoke / @regression / @manual once the field is available.
 # Meanwhile the endpoint behind the page is tested in tests/search-colleagues.api.spec.ts.

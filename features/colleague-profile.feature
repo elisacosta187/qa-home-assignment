@@ -30,7 +30,7 @@ Feature: Recognise a colleague and open their public profile
     Then my card is labelled "You"
     And no other colleague is labelled "You"
 
-  # BLOCKED: in the test environment cards show initials and name, not the job title.
+  # Blocked by: no job title on the cards in the test environment, only initials and name.
   @blocked @regression
   Scenario: A card shows the colleague's initials, name and job title
     Given a colleague named "Maria Rossi" with job title "HR Specialist" is in the company
