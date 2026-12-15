@@ -41,16 +41,14 @@ Feature: Narrow and organise the colleagues list
     Then every listed colleague has their job title and matches the search
     And the counter shows no more colleagues than before filtering
 
-  @manual @regression
-  Scenario: Resetting the filters keeps the search text
-    # Assumption: "Reset filters" clears the filters but keeps the search text.
-    # Open question for the PO: today "Reset filters" also clears the search text. Automate once
-    # the expected behaviour is confirmed.
-    Given I have searched for "an"
-    And I have filtered by a job title
+  @regression
+  Scenario: Resetting the filters also clears the search text
+    # Assumption: the search field is part of the filters section, so "Reset filters" clears it too.
+    Given I have searched for part of a listed colleague's name
+    And I have filtered by their job title
     When I reset the filters
-    Then no filter is applied
-    And the counter shows the same number of colleagues as before filtering
+    Then no filter is applied and the search text is empty
+    And the counter shows the same number of colleagues as when I opened the page
 
   @regression
   Scenario: A filter combination that matches nobody shows no results

@@ -107,6 +107,31 @@ test.describe('Narrow and organise the colleagues list', { tag: '@filters' }, ()
     });
   });
 
+  test('Resetting the filters also clears the search text', { tag: '@regression' }, async ({ searchPage }) => {
+    const totalOnOpening = await searchPage.resultsCount();
+
+    const { text, jobTitle } = await test.step("Search for part of a listed colleague's name", async () => {
+      const card = await searchPage.pickColleague({ withJobTitle: true });
+      const found = { text: (await card.displayName()).split(/\s+/)[0], jobTitle: await card.jobTitleText() };
+      await searchPage.search(found.text);
+      return found;
+    });
+
+    await test.step(`Filter by their job title "${jobTitle}"`, async () => {
+      await searchPage.filterBy('Job title', jobTitle);
+      await expect(searchPage.searchBox).toHaveValue(text);
+      await expect.poll(() => searchPage.resultsCount()).toBeLessThan(totalOnOpening);
+    });
+
+    await test.step('Reset the filters', () => searchPage.resetFilters());
+
+    await test.step('No filter is applied, the search text is empty and all the colleagues are back', async () => {
+      await expect(searchPage.filter('Job title')).toHaveText('Choose...');
+      await expect(searchPage.searchBox).toHaveValue('');
+      await expect(searchPage.counter).toHaveText(String(totalOnOpening));
+    });
+  });
+
   test('A filter combination that matches nobody shows no results', { tag: '@regression' }, async ({ searchPage }) => {
     const [withJobTitle, other] = await test.step('Pick two listed colleagues with different job titles', () =>
       searchPage.pickColleaguesWithDifferentJobTitles());

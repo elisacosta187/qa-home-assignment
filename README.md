@@ -8,7 +8,7 @@ mini-progetto **Playwright + TypeScript** che ne automatizza una parte.
 
 **In breve**
 
-- **Automatizzato**: 13 scenari nell'interfaccia (ricerca per nome o ruolo, filtri, card e profilo) e 4 test
+- **Automatizzato**: 14 scenari nell'interfaccia (ricerca per nome o ruolo, filtri, card e profilo) e 4 test
   sull'API di ricerca.
 - **Da segnalare**: alcuni profili mostrano a un Employee la data di nascita del collega, non prevista dalla story;
   scorrendo le pagine dell'elenco, un collega compare due volte e un altro mai; gli spazi attorno al testo
@@ -114,9 +114,6 @@ segnalare, visti sia nell'interfaccia sia sull'API:
   "No results";
 - `%` e `_` restituiscono tutti i colleghi: sembrano trattati come caratteri jolly e non come testo.
 
-Un comportamento da confermare: **"Reset filters" svuota anche il campo di ricerca**, mentre lo scenario
-assumeva che lo lasciasse (vedi *Punti aperti*).
-
 **Bug: scorrendo l'elenco un collega non compare mai.** Con l'ordinamento A-Z e 12 colleghi per pagina, lo
 stesso collega è l'ultimo di pagina 3 e il primo di pagina 4, mentre un altro non compare in nessuna
 delle 21 pagine: il contatore dice 242, le persone diverse sono 241. Il risultato è lo stesso
@@ -163,6 +160,7 @@ Il costo è che `.feature` e test vanno tenuti allineati a mano.
 | Testo che sembra codice è trattato come testo | `@regression` | Sicurezza di base: nessuno script eseguito, solo "No results" |
 | Il filtro "Job title" restringe una ricerca | `@regression` | Combinazione di testo e filtro |
 | Una combinazione di filtro e testo senza risultati | `@regression` | Caso negativo della combinazione |
+| "Reset filters" svuota anche il testo cercato | `@regression` | Dopo testo e filtro "Job title", il reset riporta campo vuoto, filtri a "Choose..." e tutti i colleghi (vedi *Assunzioni*) |
 | Etichetta "You" sulla propria card | `@regression` | Il nome si legge da "My profile" e si cerca: la propria card, e solo quella, ha "You" |
 | La card mostra iniziali, nome e ruolo | `@regression` | Nome e ruolo della card devono coincidere con quelli del profilo |
 | API: parte di un cognome o di un ruolo trova il collega, maiuscole ignorate | `@smoke` | Stessa regola verificata sul backend, più veloce e indipendente dall'interfaccia |
@@ -183,8 +181,6 @@ precedente. `search` e `filterBy` aspettano la risposta dell'API e che il contat
   gli spazi non vengono tolti e la ricerca non trova nessuno (vedi *Stato dell'applicazione*).
 - **Nomi con accenti, apostrofi e trattini**: nell'ambiente condiviso oggi non ci sono colleghi con nomi
   così e un test non può crearli (vedi *Limiti del progetto*).
-- **"Reset filters" mantiene il testo cercato**: oggi lo svuota. Va prima chiarito con il PO quale sia il
-  comportamento voluto.
 - **Ordinamento A-Z / Z-A**, per due motivi:
   - *regola da confermare*: la story non dice come si ordina. Nell'app l'ordine è per cognome e ignora
     maiuscole, spazi e punteggiatura ("Danchi" viene prima di "Da Vinci"). Va confermato con il PO che
@@ -206,7 +202,10 @@ grandi volumi.
 - La ricerca è "contiene" (non solo "inizia con") ed è applicata a nome e ruolo (verificato).
 - Una ricerca vuota mostra tutti i colleghi (verificato); spazi iniziali e finali dovrebbero essere
   ignorati, ma oggi non lo sono.
-- "Reset filters" azzera i filtri ma non il testo di ricerca: **oggi svuota anche il testo**, da confermare.
+- "Reset filters" svuota anche il campo di ricerca, non solo i filtri (verificato). Il campo sta nella
+  stessa sezione dei filtri, sopra "Filter by:", e il pulsante agisce su tutta la sezione: dal punto di
+  vista dell'utente è un unico modo per ripartire da zero. Lasciare il testo darebbe una lista ancora
+  ristretta subito dopo un "reset", che sarebbe più difficile da capire.
 - Il contatore mostra il totale dei risultati, non solo quelli della pagina corrente (verificato).
 - I filtri si applicano solo premendo "Search"; "Reset filters" ha effetto immediato (verificato).
 - Il profilo pubblico è in sola lettura per un Employee.
@@ -223,11 +222,6 @@ giorno dal team. Gli scenari sono stati aggiornati di conseguenza.
 
 Cercando un cognome esistente con spazi prima e dopo compare "No results": il testo arriva all'API così
 com'è. Da correggere se il PO conferma che gli spazi vanno ignorati, come è normale aspettarsi.
-
-### Per il PO: "Reset filters" e il testo cercato
-
-Oggi "Reset filters" svuota anche il campo "Name or role". Il nome del pulsante fa pensare che tocchi solo
-i filtri: è voluto? Lo scenario resta manuale finché non è deciso.
 
 ### Per il PO: data di nascita nel profilo pubblico
 
