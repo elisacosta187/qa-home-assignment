@@ -75,7 +75,7 @@ test.describe('Narrow and organise the colleagues list', { tag: '@filters' }, ()
     });
   });
 
-  test('The job title filter narrows a text search', { tag: '@regression' }, async ({ searchPage }) => {
+  test('The job title filter narrows a text search', { tag: '@smoke' }, async ({ searchPage }) => {
     const { text, jobTitle } = await test.step('Pick a listed colleague', async () => {
       const card = await searchPage.pickColleague({ withJobTitle: true });
       // Their first name: a search that also finds colleagues with other job titles.

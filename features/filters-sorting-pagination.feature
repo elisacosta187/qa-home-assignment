@@ -33,7 +33,7 @@ Feature: Narrow and organise the colleagues list
     Then no seniority filter is applied
     And the counter shows the same number of colleagues as before filtering
 
-  @regression
+  @smoke
   Scenario: The job title filter narrows a text search
     Given a colleague is listed
     And I have searched for part of their name
