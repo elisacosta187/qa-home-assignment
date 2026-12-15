@@ -15,7 +15,7 @@ test.describe('Narrow and organise the colleagues list', { tag: '@filters' }, ()
     });
   });
 
-  test('Filtering by seniority lists only the colleagues with that seniority', { tag: '@smoke' }, async ({ searchPage, profilePage }) => {
+  test('Filtering by seniority lists only the colleagues with that seniority', { tag: '@regression' }, async ({ searchPage, profilePage }) => {
     const totalBefore = await searchPage.resultsCount();
 
     const seniority = await test.step('Read the seniority of a listed colleague', () =>

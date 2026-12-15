@@ -9,7 +9,7 @@ mini-progetto **Playwright + TypeScript** che ne automatizza una parte.
 **In breve**
 
 - **Automatizzato**: 14 scenari nell'interfaccia (ricerca per nome o ruolo, filtri, card e profilo) e 4 test
-  sull'API di ricerca. A ogni push la CI esegue solo i 5 scenari principali (`@smoke`): 4 nell'interfaccia
+  sull'API di ricerca. A ogni push la CI esegue solo i 4 scenari principali (`@smoke`): 3 nell'interfaccia
   e 1 sull'API. Gli altri si lanciano a mano, tutti o solo quelli API (vedi *CI*).
 - **Da segnalare**: alcuni profili mostrano a un Employee la data di nascita del collega, non prevista dalla story;
   scorrendo le pagine dell'elenco, un collega compare due volte e un altro mai; gli spazi attorno al testo
@@ -64,7 +64,7 @@ fallimenti sono caricati come artifact. Quali test gira dipende dai tag:
 
 | Avvio | Test eseguiti |
 |---|---|
-| **Ogni push**, su ogni branch | Solo `@smoke`: i 5 scenari principali (6 test) |
+| **Ogni push**, su ogni branch | Solo `@smoke`: i 4 scenari principali (5 test) |
 | **A mano**, *Actions → E2E tests → Run workflow* | A scelta nel campo *Tests to run*: `all` (default, tutti gli scenari automatizzati), `api` (solo i test sull'API), `regression` (tutti tranne `@smoke`) o `smoke` |
 
 Nell'avvio a mano si sceglie anche l'ambiente (`test` o `staging`). Da terminale:
@@ -81,11 +81,10 @@ automatizzati sono di più, ma a ogni push gira solo il set che corrisponde a qu
 run breve e poco carico sull'ambiente condiviso, mentre il resto resta disponibile a richiesta. Il set è:
 
 1. **Trovare un collega per parte del nome o del ruolo**, maiuscole ignorate (2 esempi): il cuore della story.
-2. **Filtrare per seniority**: il filtro principale.
-3. **Il filtro "Job title" restringe una ricerca**: l'unico scenario che combina testo e filtro, dove è più
-   probabile un errore.
-4. **Aprire il profilo pubblico da una card**: l'esito finale della story.
-5. **API: senza sessione la ricerca risponde 401**. Come test API ho scelto questo perché verifica una
+2. **Il filtro "Job title" restringe una ricerca**: copre i filtri insieme al testo cercato, cioè la
+   combinazione dove è più probabile un errore. Il filtro Seniority da solo gira con `@regression`.
+3. **Aprire il profilo pubblico da una card**: l'esito finale della story.
+4. **API: senza sessione la ricerca risponde 401**. Come test API ho scelto questo perché verifica una
    parte del backend che dall'interfaccia non si può vedere: i dati dei colleghi non devono essere
    accessibili senza login. Gli altri test API ripetono regole già coperte dall'interfaccia.
 
@@ -177,7 +176,7 @@ Il costo è che `.feature` e test vanno tenuti allineati a mano.
 
 | Scenario | Tag | Perché |
 |---|---|---|
-| Il filtro Seniority elenca solo i colleghi con quella seniority | `@smoke` | È il modo in cui oggi si restringe la lista. Il valore si legge a runtime da un profilo. Le card non lo mostrano, quindi il test riapre i primi 3 profili trovati |
+| Il filtro Seniority elenca solo i colleghi con quella seniority | `@regression` | Un filtro da solo, senza testo: a ogni push i filtri sono già coperti dal filtro "Job title". Il valore si legge a runtime da un profilo. Le card non lo mostrano, quindi il test riapre i primi 3 profili trovati |
 | Un filtro che non trova nessuno mostra "No results" | `@regression` | Caso negativo, deterministico: un valore casuale applicato tramite l'URL della ricerca |
 | "Reset filters" riporta tutti i colleghi | `@regression` | Confronta il contatore prima del filtro e dopo il reset |
 | Apertura del profilo pubblico da una card | `@smoke` | È il valore finale della story ("open their public profile"). Controlla solo i campi presenti in ogni profilo: gli altri dipendono dalla persona |

@@ -9,7 +9,7 @@ Feature: Narrow and organise the colleagues list
     And I open the colleagues search from the sidebar
 
   # The seniority is taken at runtime from a listed colleague, never hard-coded.
-  @smoke
+  @regression
   Scenario: Filtering by seniority lists only the colleagues with that seniority
     Given I know the seniority of a listed colleague
     When I filter by that seniority
