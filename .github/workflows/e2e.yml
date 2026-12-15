@@ -1,10 +1,10 @@
 name: E2E tests
 
 on:
-  # Every push, on every branch (as required by the assignment). No pull_request trigger: it would
-  # run the same tests twice, and the result of the push already shows on the pull request.
+  # Every push, on every branch (as required by the assignment): only the @smoke set. No pull_request
+  # trigger: it would run the same tests twice, and the result of the push already shows on the pull request.
   push:
-  # Manual run: choose environment and tag expression.
+  # Manual run (Actions -> E2E tests -> Run workflow): choose environment and which tests.
   workflow_dispatch:
     inputs:
       env:
@@ -12,13 +12,19 @@ on:
         type: choice
         options: [test, staging]
         default: test
-      grep:
-        description: Tag filter, e.g. @smoke (empty = all automated scenarios)
-        required: false
-        default: ''
+      suite:
+        description: Tests to run
+        type: choice
+        options:
+          - smoke       # the set that runs on every push
+          - regression  # everything else that is automated
+          - api         # only the API tests
+          - all         # every automated scenario
+        default: all
 
 concurrency:
-  group: e2e-${{ github.ref }}
+  # A manual run of another suite does not cancel the run of a push on the same branch.
+  group: e2e-${{ github.ref }}-${{ inputs.suite || 'smoke' }}
   cancel-in-progress: true
 
 jobs:
@@ -48,16 +54,21 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Run tests
+      - name: Run tests (${{ inputs.suite || 'smoke' }})
         env:
-          GREP: ${{ inputs.grep }}
-        run: npx playwright test ${GREP:+--grep "$GREP"}
+          SUITE: ${{ inputs.suite || 'smoke' }}
+        run: |
+          case "$SUITE" in
+            all) npx playwright test ;;
+            smoke | regression | api) npx playwright test --grep "@$SUITE" ;;
+            *) echo "Unknown suite: $SUITE" >&2; exit 1 ;;
+          esac
 
       - name: Upload HTML report and traces
         uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report-${{ github.run_attempt }}
+          name: playwright-report-${{ inputs.suite || 'smoke' }}-${{ github.run_attempt }}
           path: |
             playwright-report/
             test-results/

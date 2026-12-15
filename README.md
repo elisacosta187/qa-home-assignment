@@ -9,7 +9,8 @@ mini-progetto **Playwright + TypeScript** che ne automatizza una parte.
 **In breve**
 
 - **Automatizzato**: 14 scenari nell'interfaccia (ricerca per nome o ruolo, filtri, card e profilo) e 4 test
-  sull'API di ricerca.
+  sull'API di ricerca. A ogni push la CI esegue solo i 5 scenari principali (`@smoke`): 4 nell'interfaccia
+  e 1 sull'API. Gli altri si lanciano a mano, tutti o solo quelli API (vedi *CI*).
 - **Da segnalare**: alcuni profili mostrano a un Employee la data di nascita del collega, non prevista dalla story;
   scorrendo le pagine dell'elenco, un collega compare due volte e un altro mai; gli spazi attorno al testo
   cercato non vengono ignorati.
@@ -42,8 +43,9 @@ repository**: in locale stanno in `.env` (ignorato da git), in CI nei secret Git
 
 ```bash
 npm test                    # tutti gli scenari automatizzati
-npm run test:smoke          # solo @smoke
-npm run test:regression     # solo @regression
+npm run test:smoke          # solo @smoke: gli scenari principali, quelli della CI a ogni push
+npm run test:regression     # solo @regression: tutti gli altri
+npm run test:api            # solo i test sull'API (@api)
 npm run test:debug          # passo passo, con Playwright Inspector
 ENV=staging npm test        # altro ambiente
 npm run report              # apre l'ultimo report HTML
@@ -57,9 +59,35 @@ Controlli statici: `npm run typecheck` e `npm run lint`.
 
 ## CI
 
-`.github/workflows/e2e.yml` gira **a ogni push** (su ogni branch), una volta sola: type check,
-lint, test su Chromium. Report HTML e trace dei fallimenti sono caricati come artifact. Da
-*Actions → E2E tests → Run workflow* si può lanciare a mano scegliendo ambiente e tag.
+Un solo workflow, `.github/workflows/e2e.yml`: type check, lint e test su Chromium. Report HTML e trace dei
+fallimenti sono caricati come artifact. Quali test gira dipende dai tag:
+
+| Avvio | Test eseguiti |
+|---|---|
+| **Ogni push**, su ogni branch | Solo `@smoke`: i 5 scenari principali (6 test) |
+| **A mano**, *Actions → E2E tests → Run workflow* | A scelta nel campo *Tests to run*: `all` (default, tutti gli scenari automatizzati), `api` (solo i test sull'API), `regression` (tutti tranne `@smoke`) o `smoke` |
+
+Nell'avvio a mano si sceglie anche l'ambiente (`test` o `staging`). Da terminale:
+
+```bash
+gh workflow run e2e.yml -f suite=all      # oppure api, regression, smoke
+```
+
+Un avvio a mano non interrompe quello di un push sullo stesso branch: i due run hanno gruppi di
+concorrenza diversi. Si interrompe solo un run precedente dello stesso branch e della stessa suite.
+
+**Perché solo `@smoke` a ogni push.** La consegna chiede di automatizzare 3 o 4 scenari. Gli scenari
+automatizzati sono di più, ma a ogni push gira solo il set che corrisponde a quella richiesta: un
+run breve e poco carico sull'ambiente condiviso, mentre il resto resta disponibile a richiesta. Il set è:
+
+1. **Trovare un collega per parte del nome o del ruolo**, maiuscole ignorate (2 esempi): il cuore della story.
+2. **Filtrare per seniority**: il filtro principale.
+3. **Il filtro "Job title" restringe una ricerca**: l'unico scenario che combina testo e filtro, dove è più
+   probabile un errore.
+4. **Aprire il profilo pubblico da una card**: l'esito finale della story.
+5. **API: senza sessione la ricerca risponde 401**. Come test API ho scelto questo perché verifica una
+   parte del backend che dall'interfaccia non si può vedere: i dati dei colleghi non devono essere
+   accessibili senza login. Gli altri test API ripetono regole già coperte dall'interfaccia.
 
 Si usa solo Chromium: la story non ha comportamenti specifici del browser, e su un ambiente
 condiviso tre browser triplicherebbero tempi e rischio di flaky senza aggiungere copertura utile.
@@ -138,8 +166,8 @@ Il costo è che `.feature` e test vanno tenuti allineati a mano.
 
 | Tag | Significato |
 |---|---|
-| `@smoke` | Percorso principale, da far girare sempre e per primo |
-| `@regression` | Comportamenti da verificare a ogni rilascio |
+| `@smoke` | Scenari principali: girano in CI a ogni push |
+| `@regression` | Tutti gli altri comportamenti da verificare a ogni rilascio: in CI a mano |
 | `@manual` | Verifica manuale (motivo indicato nello scenario o qui sotto) |
 | `@blocked` | Non eseguibile: richiede una funzione assente nell'ambiente di test (oggi nessuno scenario) |
 | `@search`, `@filters`, `@profile` | Area funzionale (a livello di feature) |
@@ -158,14 +186,14 @@ Il costo è che `.feature` e test vanno tenuti allineati a mano.
 | Testo in mezzo a una parola trova il collega | `@regression` | Verifica che la ricerca sia "contiene" e non "inizia con" |
 | Una ricerca vuota riporta tutti i colleghi | `@regression` | Svuotare il campo non deve lasciare la lista filtrata |
 | Testo che sembra codice è trattato come testo | `@regression` | Sicurezza di base: nessuno script eseguito, solo "No results" |
-| Il filtro "Job title" restringe una ricerca | `@regression` | Combinazione di testo e filtro |
+| Il filtro "Job title" restringe una ricerca | `@smoke` | Combinazione di testo e filtro |
 | Una combinazione di filtro e testo senza risultati | `@regression` | Caso negativo della combinazione |
 | "Reset filters" svuota anche il testo cercato | `@regression` | Dopo testo e filtro "Job title", il reset riporta campo vuoto, filtri a "Choose..." e tutti i colleghi (vedi *Assunzioni*) |
 | Etichetta "You" sulla propria card | `@regression` | Il nome si legge da "My profile" e si cerca: la propria card, e solo quella, ha "You" |
 | La card mostra iniziali, nome e ruolo | `@regression` | Nome e ruolo della card devono coincidere con quelli del profilo |
-| API: parte di un cognome o di un ruolo trova il collega, maiuscole ignorate | `@smoke` | Stessa regola verificata sul backend, più veloce e indipendente dall'interfaccia |
+| API: parte di un cognome o di un ruolo trova il collega, maiuscole ignorate | `@regression` | Stessa regola verificata sul backend, più veloce e indipendente dall'interfaccia |
 | API: un testo che non trova nessuno restituisce una lista vuota | `@regression` | Caso negativo della ricerca testuale |
-| API: senza sessione risponde 401 | `@regression` | I dati dei colleghi non devono essere pubblici |
+| API: senza sessione risponde 401 | `@smoke` | I dati dei colleghi non devono essere pubblici. Dall'interfaccia non si può verificare |
 
 **Dati.** L'ambiente è condiviso e cambia nel tempo, quindi nessun test usa nomi o totali fissi.
 Gli scenari scelgono a runtime un collega tra quelli elencati e ne ricavano i dati da verificare. Il

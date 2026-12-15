@@ -12,7 +12,7 @@ test.describe('Search colleagues by name or job title (API)', { tag: ['@search',
   ];
 
   for (const { field, valueOf } of fields) {
-    test(`Part of a ${field} finds the colleague, whatever the letter case`, { tag: '@smoke' }, async ({ colleaguesApi }) => {
+    test(`Part of a ${field} finds the colleague, whatever the letter case`, { tag: '@regression' }, async ({ colleaguesApi }) => {
       const { id, text } = await test.step(`Take part of the ${field} of a listed colleague`, async () => {
         const { results } = await resultOf(await colleaguesApi.search());
         return firstWith(results, valueOf);
@@ -37,7 +37,7 @@ test.describe('Search colleagues by name or job title (API)', { tag: ['@search',
     expect(found).toMatchObject({ totalElements: 0, results: [] });
   });
 
-  test('Without a session the colleagues are not returned', { tag: '@regression' }, async ({ playwright, baseURL }) => {
+  test('Without a session the colleagues are not returned', { tag: '@smoke' }, async ({ playwright, baseURL }) => {
     const anonymous = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
     const response = await new ColleaguesApi(anonymous).search();
     expect(response.status()).toBe(401);
