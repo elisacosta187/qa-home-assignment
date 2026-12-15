@@ -3,8 +3,8 @@ import { test, expect } from '../src/support/fixtures';
 import { Colleague, ColleaguesApi, SearchResult } from '../src/api/ColleaguesApi';
 import { unmatchableText } from '../src/support/text';
 
-// The page has no "Name or role" field yet, so the text search of the story is covered here,
-// on the endpoint. Scenarios: features/search-colleagues.feature
+// The endpoint behind the "Name or role" field, tested on its own: faster than the interface and
+// independent of it. Scenarios: features/search-colleagues.feature (interface: search-colleagues.spec.ts)
 test.describe('Search colleagues by name or job title (API)', { tag: ['@search', '@api'] }, () => {
   const fields: { field: string; valueOf: (colleague: Colleague) => string | undefined }[] = [
     { field: 'surname', valueOf: (colleague) => colleague.surname },

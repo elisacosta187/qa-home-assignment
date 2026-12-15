@@ -1,6 +1,6 @@
 import { Locator, Page } from '@playwright/test';
 
-export type SidebarItem = 'Search colleagues';
+export type SidebarItem = 'Search colleagues' | 'My profile';
 
 /**
  * Side navigation, present on every authenticated page.
