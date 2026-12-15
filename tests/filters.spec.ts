@@ -74,6 +74,59 @@ test.describe('Narrow and organise the colleagues list', { tag: '@filters' }, ()
       await expect(searchPage.counter).toHaveText(String(totalBefore));
     });
   });
+
+  test('The job title filter narrows a text search', { tag: '@regression' }, async ({ searchPage }) => {
+    const { text, jobTitle } = await test.step('Pick a listed colleague', async () => {
+      const card = await searchPage.pickColleague({ withJobTitle: true });
+      // Their first name: a search that also finds colleagues with other job titles.
+      return { text: (await card.displayName()).split(/\s+/)[0], jobTitle: await card.jobTitleText() };
+    });
+
+    const totalBefore = await test.step(`Search for "${text}"`, async () => {
+      await searchPage.search(text);
+      await expect(searchPage.searchBox).toHaveValue(text);
+      await expect.poll(() => searchPage.resultsCount()).toBeGreaterThan(0);
+      return searchPage.resultsCount();
+    });
+
+    await test.step(`Filter by their job title "${jobTitle}"`, () => searchPage.filterBy('Job title', jobTitle));
+
+    await test.step('Every listed colleague has that job title and matches the search', async () => {
+      await expect(searchPage.filter('Job title')).toContainText(jobTitle, { ignoreCase: true });
+      await expect.poll(() => searchPage.resultsCount()).toBeGreaterThan(0);
+      const cards = await searchPage.cards();
+      const jobTitles = await Promise.all(cards.map(async (card) => (await card.jobTitleText()).toLowerCase()));
+      const names = await Promise.all(cards.map(async (card) => (await card.displayName()).toLowerCase()));
+      expect(jobTitles.filter((cardJobTitle) => cardJobTitle !== jobTitle.toLowerCase())).toEqual([]);
+      const notMatching = names.filter((name) => !name.includes(text.toLowerCase()));
+      expect(notMatching).toEqual([]);
+    });
+
+    await test.step('The counter shows no more colleagues than before filtering', async () => {
+      expect(await searchPage.resultsCount()).toBeLessThanOrEqual(totalBefore);
+    });
+  });
+
+  test('A filter combination that matches nobody shows no results', { tag: '@regression' }, async ({ searchPage }) => {
+    const [withJobTitle, other] = await test.step('Pick two listed colleagues with different job titles', () =>
+      searchPage.pickColleaguesWithDifferentJobTitles());
+
+    const jobTitle = await withJobTitle.jobTitleText();
+    const otherName = await other.displayName();
+
+    await test.step(`Filter by the job title "${jobTitle}"`, async () => {
+      await searchPage.filterBy('Job title', jobTitle);
+      await expect(searchPage.filter('Job title')).toContainText(jobTitle, { ignoreCase: true });
+    });
+
+    await test.step(`Search for "${otherName}", who has a different job title`, () => searchPage.search(otherName));
+
+    await test.step('"No results" is shown', async () => {
+      await expect(searchPage.searchBox).toHaveValue(otherName);
+      await expect(searchPage.noResults).toBeVisible();
+      await expect(searchPage.cardLocator).toHaveCount(0);
+    });
+  });
 });
 
 /**

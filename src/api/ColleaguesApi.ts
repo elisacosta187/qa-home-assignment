@@ -16,7 +16,7 @@ export interface SearchResult {
 
 /**
  * The endpoint behind the "Search colleagues" page, called with the same parameters as the page.
- * `nameOrRole` is the exception: the endpoint accepts it, but the page has no field that sends it.
+ * `nameOrRole` is the text of the "Name or role" field.
  */
 export class ColleaguesApi {
   constructor(private readonly request: APIRequestContext) {}

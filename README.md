@@ -8,12 +8,13 @@ mini-progetto **Playwright + TypeScript** che ne automatizza una parte.
 
 **In breve**
 
-- **Automatizzato**: 4 scenari nell'interfaccia (filtri e apertura del profilo) e 4 test sull'API di ricerca.
-- **Bloccato**: la ricerca per nome o ruolo, cuore della story. Nell'ambiente di test il campo non c'è,
-  quindi è verificata solo sull'API.
+- **Automatizzato**: 13 scenari nell'interfaccia (ricerca per nome o ruolo, filtri, card e profilo) e 4 test
+  sull'API di ricerca.
 - **Da segnalare**: alcuni profili mostrano a un Employee la data di nascita del collega, non prevista dalla story;
-  scorrendo le pagine dell'elenco, un collega compare due volte e un altro mai.
-- **Manuale**: ordinamento, paginazione, etichetta "You" e contenuto del profilo, con il motivo di ciascuno.
+  scorrendo le pagine dell'elenco, un collega compare due volte e un altro mai; gli spazi attorno al testo
+  cercato non vengono ignorati.
+- **Manuale**: ordinamento, paginazione, contenuto del profilo e i casi di ricerca che dipendono da una
+  regola da confermare o da dati assenti, con il motivo di ciascuno.
 
 ## Installazione
 
@@ -85,32 +86,36 @@ nei test, così i page object restano riusabili per scenari diversi.
 
 ## Stato dell'applicazione
 
-Verifica sul DOM reale di `app.test.talentware.ai`, 14 dicembre 2026, utente Employee di test: pagina di
-ricerca e profili dei primi 12 colleghi in elenco. La pagina **non corrisponde alla story** in alcuni punti centrali:
+Verifica sul DOM reale di `app.test.talentware.ai`, 15 dicembre 2026, utente Employee di test: pagina di
+ricerca e profili dei primi 12 colleghi in elenco.
+
+**Campo di ricerca riattivato il 15 dicembre.** Alla prima verifica (14 dicembre) mancavano il campo
+"Name or role", il filtro "Job title" e il ruolo su card e profili. Segnalato il problema, il team ha
+risposto che la configurazione che li mostra agli utenti Employee era stata disattivata per delle prove e
+l'ha riattivata. Gli scenari prima `@blocked` sono ora automatizzati o, dove serve, manuali con il motivo.
 
 | Atteso dalla story | Trovato nell'app |
 |---|---|
-| Campo di testo "Name or role" | **Assente**: la pagina offre solo filtri a tendina |
-| Filtro "Job title" | **Assente** tra gli 11 filtri presenti |
-| Ruolo mostrato sulle card | **Assente** in tutte e 12: solo iniziali e nome (più "You" sulla propria) |
-| Ruolo nel profilo pubblico | **Assente** in tutti e 12, anche se l'API ha il ruolo di ognuno. Uno solo ha un campo "Position", con un valore diverso da quel ruolo |
+| Campo di testo "Name or role" | Presente. Cerca premendo "Search" o Invio, non mentre si scrive; il testo resta nell'URL (`nameOrRole`) |
+| Filtro "Job title" | Presente, combinabile con il testo cercato |
+| Ruolo mostrato sulle card | Presente in tutte e 12, sotto il nome |
+| Ruolo nel profilo pubblico | Presente in tutti e 12 ("Job title"). Uno ha anche un campo "Position", con un valore diverso |
 | Manager nel profilo pubblico | Presente in 6 su 12. Negli altri il campo non compare |
 | Unità organizzativa, seniority, sede | Presenti in tutti e 12 |
 | *(non previsto)* Data di nascita | **Visibile in 3 su 12** a un normale Employee |
 
-Nessun errore in console o nelle chiamate di rete. La story chiede il campo di ricerca in modo esplicito
-ed è il suo cuore: la sua assenza è un **difetto bloccante da segnalare al team di sviluppo**. La data di
-nascita è invece una possibile questione di privacy, da chiarire con il PO (vedi *Punti aperti*).
+Nessun errore in console o nelle chiamate di rete. La data di nascita è una possibile questione di privacy,
+da chiarire con il PO (vedi *Punti aperti*).
 
-**Il backend invece la supporta già.** `GET /api/employees/search`, la chiamata usata dalla pagina,
-accetta un parametro `nameOrRole` e restituisce anche il ruolo (`jobTitle`), che le card non mostrano.
-Il parametro è stato trovato per tentativi con Claude, senza documentazione dell'API: va confermato con
-il team backend.
-Due comportamenti da segnalare:
+La pagina usa `GET /api/employees/search`, con il testo nel parametro `nameOrRole`. Due comportamenti da
+segnalare, visti sia nell'interfaccia sia sull'API:
 
-- gli spazi iniziali e finali **non** vengono ignorati: con spazi attorno a un cognome esistente non
-  trova nessuno;
+- gli spazi iniziali e finali **non** vengono ignorati: con spazi attorno a un cognome esistente compare
+  "No results";
 - `%` e `_` restituiscono tutti i colleghi: sembrano trattati come caratteri jolly e non come testo.
+
+Un comportamento da confermare: **"Reset filters" svuota anche il campo di ricerca**, mentre lo scenario
+assumeva che lo lasciasse (vedi *Punti aperti*).
 
 **Bug: scorrendo l'elenco un collega non compare mai.** Con l'ordinamento A-Z e 12 colleghi per pagina, lo
 stesso collega è l'ultimo di pagina 3 e il primo di pagina 4, mentre un altro non compare in nessuna
@@ -139,13 +144,9 @@ Il costo è che `.feature` e test vanno tenuti allineati a mano.
 | `@smoke` | Percorso principale, da far girare sempre e per primo |
 | `@regression` | Comportamenti da verificare a ogni rilascio |
 | `@manual` | Verifica manuale (motivo indicato nello scenario o qui sotto) |
-| `@blocked` | Non eseguibile: richiede una funzione assente nell'ambiente di test |
+| `@blocked` | Non eseguibile: richiede una funzione assente nell'ambiente di test (oggi nessuno scenario) |
 | `@search`, `@filters`, `@profile` | Area funzionale (a livello di feature) |
 | `@api` | Test sull'API, senza interfaccia (solo in `tests/`) |
-
-**La CI verde copre la ricerca testuale solo sull'API, non nell'interfaccia.** Tutta la feature
-`search-colleagues.feature` è `@blocked`: gli scenari descrivono la story com'è scritta e torneranno
-attivi quando il campo sarà disponibile.
 
 ### Cosa è automatizzato e perché
 
@@ -155,17 +156,35 @@ attivi quando il campo sarà disponibile.
 | Un filtro che non trova nessuno mostra "No results" | `@regression` | Caso negativo, deterministico: un valore casuale applicato tramite l'URL della ricerca |
 | "Reset filters" riporta tutti i colleghi | `@regression` | Confronta il contatore prima del filtro e dopo il reset |
 | Apertura del profilo pubblico da una card | `@smoke` | È il valore finale della story ("open their public profile"). Controlla solo i campi presenti in ogni profilo: gli altri dipendono dalla persona |
-| API: parte di un cognome o di un ruolo trova il collega, maiuscole ignorate | `@smoke` | È il cuore della story: finché manca il campo si può verificare solo qui |
+| Parte del nome o del ruolo trova il collega, maiuscole ignorate (2 esempi) | `@smoke` | È il cuore della story. Un esempio cerca con "Search" e minuscole, l'altro con Invio e maiuscole; ogni card trovata deve contenere il testo nel nome o nel ruolo |
+| Una ricerca che non trova nessuno mostra "No results" | `@regression` | Caso negativo della ricerca |
+| Testo in mezzo a una parola trova il collega | `@regression` | Verifica che la ricerca sia "contiene" e non "inizia con" |
+| Una ricerca vuota riporta tutti i colleghi | `@regression` | Svuotare il campo non deve lasciare la lista filtrata |
+| Testo che sembra codice è trattato come testo | `@regression` | Sicurezza di base: nessuno script eseguito, solo "No results" |
+| Il filtro "Job title" restringe una ricerca | `@regression` | Combinazione di testo e filtro |
+| Una combinazione di filtro e testo senza risultati | `@regression` | Caso negativo della combinazione |
+| Etichetta "You" sulla propria card | `@regression` | Il nome si legge da "My profile" e si cerca: la propria card, e solo quella, ha "You" |
+| La card mostra iniziali, nome e ruolo | `@regression` | Nome e ruolo della card devono coincidere con quelli del profilo |
+| API: parte di un cognome o di un ruolo trova il collega, maiuscole ignorate | `@smoke` | Stessa regola verificata sul backend, più veloce e indipendente dall'interfaccia |
 | API: un testo che non trova nessuno restituisce una lista vuota | `@regression` | Caso negativo della ricerca testuale |
 | API: senza sessione risponde 401 | `@regression` | I dati dei colleghi non devono essere pubblici |
 
 **Dati.** L'ambiente è condiviso e cambia nel tempo, quindi nessun test usa nomi o totali fissi.
-Gli scenari scelgono a runtime un collega tra quelli elencati e ne ricavano i dati da verificare.
+Gli scenari scelgono a runtime un collega tra quelli elencati e ne ricavano i dati da verificare. Il
+collega scelto è nella prima pagina della lista completa, ordinata A-Z: cercando una parte del suo nome
+resta nella prima pagina dei risultati, che sono un sottoinsieme nello stesso ordine.
+
+**Attesa dei risultati.** La ricerca non ricarica la pagina: per un attimo restano le card della ricerca
+precedente. `search` e `filterBy` aspettano la risposta dell'API e che il contatore mostri il nuovo totale.
 
 ### Cosa resta manuale e perché
 
-- **Etichetta "You"**: prossimo candidato all'automazione. Senza ricerca testuale la propria card va
-  cercata pagina per pagina.
+- **Spazi iniziali e finali ignorati**: va confermato con il PO che sia la regola voluta. Oggi fallisce:
+  gli spazi non vengono tolti e la ricerca non trova nessuno (vedi *Stato dell'applicazione*).
+- **Nomi con accenti, apostrofi e trattini**: nell'ambiente condiviso oggi non ci sono colleghi con nomi
+  così e un test non può crearli (vedi *Limiti del progetto*).
+- **"Reset filters" mantiene il testo cercato**: oggi lo svuota. Va prima chiarito con il PO quale sia il
+  comportamento voluto.
 - **Ordinamento A-Z / Z-A**, per due motivi:
   - *regola da confermare*: la story non dice come si ordina. Nell'app l'ordine è per cognome e ignora
     maiuscole, spazi e punteggiatura ("Danchi" viene prima di "Da Vinci"). Va confermato con il PO che
@@ -184,30 +203,31 @@ grandi volumi.
 
 ## Assunzioni
 
-Le prime tre righe riguardano la ricerca testuale, oggi verificabile solo sull'API (vedi *Stato
-dell'applicazione*).
-
-- La ricerca è "contiene" (non solo "inizia con") ed è applicata a nome e ruolo (verificato sull'API).
-- Una ricerca vuota mostra tutti i colleghi (verificato sull'API); spazi iniziali e finali dovrebbero
-  essere ignorati, ma oggi l'API non lo fa.
-- "Reset filters" azzera i filtri ma non il testo di ricerca.
+- La ricerca è "contiene" (non solo "inizia con") ed è applicata a nome e ruolo (verificato).
+- Una ricerca vuota mostra tutti i colleghi (verificato); spazi iniziali e finali dovrebbero essere
+  ignorati, ma oggi non lo sono.
+- "Reset filters" azzera i filtri ma non il testo di ricerca: **oggi svuota anche il testo**, da confermare.
 - Il contatore mostra il totale dei risultati, non solo quelli della pagina corrente (verificato).
 - I filtri si applicano solo premendo "Search"; "Reset filters" ha effetto immediato (verificato).
 - Il profilo pubblico è in sola lettura per un Employee.
 
 ## Punti aperti
 
-### Per il team di sviluppo: campo di ricerca per nome o ruolo (bloccante)
+### Risolto: campo di ricerca per nome o ruolo
 
-- **Atteso**: nella pagina "Search colleagues" c'è il campo "Name or role", come chiede la story.
-- **Trovato**: con l'utente Employee di test il campo non c'è. Mancano anche il filtro "Job title" e il
-  ruolo sulle card.
-- **Indizio**: l'API supporta già la ricerca (`nameOrRole`) e restituisce il ruolo, quindi sembra mancare
-  solo la parte di interfaccia. Da verificare se dipende dalla configurazione del tenant o da un rilascio
-  non ancora arrivato in questo ambiente.
+Segnalato come bloccante il 15 dicembre: il campo, il filtro "Job title" e il ruolo su card e profili non
+erano visibili agli Employee. Era una configurazione disattivata per delle prove, riattivata lo stesso
+giorno dal team. Gli scenari sono stati aggiornati di conseguenza.
 
-Il PO va coinvolto solo se il campo è stato tolto di proposito: in quel caso va aggiornata la story. Fino
-alla correzione, gli scenari di ricerca testuale restano `@blocked`.
+### Per il team di sviluppo: spazi attorno al testo cercato
+
+Cercando un cognome esistente con spazi prima e dopo compare "No results": il testo arriva all'API così
+com'è. Da correggere se il PO conferma che gli spazi vanno ignorati, come è normale aspettarsi.
+
+### Per il PO: "Reset filters" e il testo cercato
+
+Oggi "Reset filters" svuota anche il campo "Name or role". Il nome del pulsante fa pensare che tocchi solo
+i filtri: è voluto? Lo scenario resta manuale finché non è deciso.
 
 ### Per il PO: data di nascita nel profilo pubblico
 
@@ -220,8 +240,8 @@ errore?
 
 La richiesta è aggiungere un `data-testid` stabile e univoco a **tutti gli elementi interagibili**
 della pagina: filtri e relative opzioni, "Search", "Reset filters", ordinamento, paginazione, link
-delle card e, quando ci sarà, il campo di ricerca. Serve anche sul contatore e sulla card, che non sono
-interagibili ma vengono letti dai test. Oggi la pagina non ne espone nessuno e alcuni selettori
+delle card e campo di ricerca. Serve anche sul contatore, sulla card e sulle sue
+iniziali, che non sono interagibili ma vengono letti dai test. Oggi la pagina non ne espone nessuno e alcuni selettori
 dipendono dalla struttura del DOM.
 
 I test id non sostituiscono l'accessibilità: vanno corretti anche `for`/`id` delle etichette dei filtri
@@ -234,14 +254,19 @@ Verificati sul DOM reale. Ordine di preferenza: **`data-testid`**, poi **ruolo e
 nessun `data-testid`, quindi i test partono dal ruolo. CSS e XPath sono l'ultima risorsa e restano
 incapsulati nei page object.
 
-- **Facile**: voce della sidebar, pulsanti "Search" e "Reset filters", titolo del profilo, campi del
-  profilo (sono `dt`/`dd`, quindi ruolo `term`), testo "No results".
+- **Facile**: voce della sidebar, campo di ricerca (ruolo `searchbox`, etichetta "Search": "Name or
+  role" è solo il placeholder), pulsanti "Search" e "Reset filters", nome e ruolo sulla card, titolo del
+  profilo, campi del profilo (sono `dt`/`dd`, quindi ruolo `term`), testo "No results".
 - **Difficile**:
   - il **contatore**, un badge senza etichetta: si legge come elemento successivo al titolo
     "Colleagues";
   - le **card**: anche alcuni filtri sono `listitem`, quindi si tengono solo quelli con un titolo;
   - i **filtri** Seniority, Geography e Manager: l'etichetta non è collegata al campo, quindi si
-    parte dal testo dell'etichetta e si risale al contenitore.
+    parte dal testo dell'etichetta e si risale al contenitore. Il popup di ogni filtro ha una casella di
+    ricerca, usata per scegliere il valore: "Job title" carica solo i primi 30 ruoli;
+  - le **iniziali** sulla card: nessun ruolo né etichetta, si trovano per posizione dopo il link;
+  - il **proprio nome** in "My profile": il titolo è "Your profile", il nome è l'intestazione accanto
+    alla foto.
 
 Le richieste al team frontend sono in *Punti aperti*.
 
@@ -250,7 +275,8 @@ Le richieste al team frontend sono in *Punti aperti*.
 - **Strumento**: Claude Code, con Claude in Chrome per leggere il DOM reale dell'app.
 - **Come l'ho guidato**: un piano a fasi, poi una richiesta per volta. Le convenzioni su Gherkin, selettori
   e page object sono in `.claude/rules/`. Davanti al campo di ricerca mancante ho deciso io di tenere
-  quegli scenari `@blocked` e automatizzare ciò che esiste.
+  quegli scenari `@blocked`, automatizzare ciò che esiste e segnalarlo al team. Quando il campo è stato
+  riattivato, Claude ha riletto il DOM e ha aggiornato page object, test e scenari.
 - **Cosa ho cambiato a mano**: scaffolding iniziale, credenziali in `.env` e nei secret, script `test:debug`.
 - **Cosa ho corretto**: Claude aveva scritto che il manager non c'è nei profili dopo averne guardato uno
   solo. Alla fine ho chiesto una revisione critica di tutto il lavoro: su 12 profili il manager c'è in 6, ed

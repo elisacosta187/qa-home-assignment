@@ -16,25 +16,26 @@ Feature: Recognise a colleague and open their public profile
     When I open their card
     Then I see their public profile with their name
     # Only the information every profile has. The story also expects the manager, shown only on some
-    # profiles, and the job title, never shown (see the README).
+    # profiles (see the README).
     And the profile shows the shared information:
       | Organizational unit |
+      | Job title           |
       | Seniority level     |
       | Geography           |
 
-  @manual @regression
+  @regression
   Scenario: I recognise myself in the results
-    # Not automated yet: without the text search, my card has to be found page by page.
-    When I look for my own name in the list
+    Given I know my name from my profile
+    When I search for my own name
     Then my card is labelled "You"
     And no other colleague is labelled "You"
 
-  # Blocked by: no job title on the cards in the test environment, only initials and name.
-  @blocked @regression
+  @regression
   Scenario: A card shows the colleague's initials, name and job title
-    Given a colleague named "Maria Rossi" with job title "HR Specialist" is in the company
-    When I search for "Maria Rossi"
-    Then her card shows the initials "MR", the name "Maria Rossi" and the job title "HR Specialist"
+    Given a colleague with a job title is listed
+    And their card shows their initials
+    When I open their card
+    Then their profile has the name and job title shown on the card
 
   @manual @regression
   Scenario: A profile with missing information is still readable
