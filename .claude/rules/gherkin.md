@@ -50,7 +50,7 @@ Every `Scenario` or `Scenario Outline` needs at least one of these tags, its own
 
 | Tag | When to use it |
 |---|---|
-| `@smoke` | The few core scenarios that CI runs on every push (today 5: see *CI* in the README). Add one only if it is as essential as those |
+| `@smoke` | The few core scenarios that CI runs on every push (today 4: see *CI* in the README). Add one only if it is as essential as those |
 | `@regression` | Everything else to check at every release: edge cases, combinations, empty states. CI runs it on demand |
 | `@manual` | Cannot be automated yet, or needs a visual/manual check. Say why in a comment |
 | `@blocked` | Cannot be executed: missing dependency, incomplete API or open bug |
